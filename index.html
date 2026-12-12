@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BluePulse AI — ChartHacker Pro MTF</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Poppins:wght@400;600;700;800&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --accent: #3b82f6;
+      --accent-rgb: 59, 130, 246;
+      --app-font: 'Poppins', system-ui, sans-serif;
+    }
+    body {
+      background: radial-gradient(circle at 50% 8%, rgba(var(--accent-rgb), 0.20), transparent 50%),
+                  radial-gradient(circle at 85% 85%, rgba(var(--accent-rgb), 0.08), transparent 45%),
+                  #05070d;
+      color: #e2e8f0;
+      font-family: var(--app-font);
+      padding-bottom: 94px;
+    }
+    .mono { font-family: 'Roboto Mono', ui-monospace, monospace; }
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-border { border-color: rgba(var(--accent-rgb), 0.45); }
+    .accent-btn {
+      background: linear-gradient(135deg, var(--accent), rgba(var(--accent-rgb), 0.78));
+      box-shadow: 0 6px 24px rgba(var(--accent-rgb), 0.35);
+    }
+    .card-glass {
+      background: rgba(12, 17, 29, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden">
+
+  <!-- Toast -->
+  <div id="toastBox" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-32px)] max-w-sm card-glass accent-border rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5">
+    <span class="w-2.5 h-2.5 rounded-full accent-bg shrink-0"></span>
+    <div>
+      <div id="toastTitle" class="text-xs font-bold text-white">Updated</div>
+      <div id="toastSub" class="text-[11px] text-slate-300">—</div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 card-glass border-b border-white/10">
+    <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded-lg accent-bg text-white text-xs font-extrabold flex items-center justify-center">BP</span>
+        <span class="text-sm font-extrabold tracking-wider uppercase text-white brand-name-text">BLUEPULSE AI</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnToggleVoiceHdr" onclick="toggleVoice()" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/5 border border-white/15 text-slate-200">
+          🔊 Voice: ON
+        </button>
+        <span id="lblSastTop" class="mono text-[10px] font-bold accent-text">--:--</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10 max-w-md mx-auto px-4 pt-4">
+
+    <!-- ==================== TAB 1: HOME ==================== -->
+    <section id="tab-home" class="space-y-4">
+      <div class="card-glass accent-border rounded-2xl p-5 space-y-3">
+        <div class="text-[10px] uppercase tracking-widest accent-text font-bold">ChartHacker Pro MTF System</div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white uppercase brand-name-text">BLUEPULSE AI</h1>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Multi-timeframe scanner powered purely by <strong>ChartHacker Pro</strong>: <strong>COG Wave Bands</strong>, <strong>Bullseye Swings</strong>, <strong>5/13 EMA</strong>, and <strong>Fib `23.6%–38.2%` → `50%` → `100%`</strong>.
+        </p>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="switchTab('scanner')" class="py-3 rounded-xl accent-btn text-white text-xs font-extrabold uppercase tracking-wider">
+            📷 Scan Charts
+          </button>
+          <button onclick="switchTab('chat')" class="py-3 rounded-xl bg-white/5 border border-white/15 text-white text-xs font-extrabold uppercase tracking-wider">
+            🎙️ AI Mentor
+          </button>
+        </div>
+      </div>
+
+      <!-- Live SAST Status -->
+      <div class="card-glass rounded-2xl p-3.5 text-xs space-y-1">
+        <div class="flex justify-between items-center">
+          <span class="text-slate-400 font-semibold uppercase text-[10px]">South Africa Session</span>
+          <span id="lblSastClock" class="mono font-bold accent-text">--:-- SAST</span>
+        </div>
+        <div id="lblSessionAdvice" class="font-semibold text-white">—</div>
+        <div id="lblSessionBestPairs" class="text-[11px] text-slate-400">—</div>
+      </div>
+
+      <!-- ChartHacker Pure Rules Summary -->
+      <div class="card-glass rounded-2xl p-4 space-y-2 text-xs">
+        <div class="font-bold uppercase tracking-wider text-white text-[11px]">ChartHacker Pro Entry & Exit Map</div>
+        <div class="text-slate-300 space-y-1 text-[11px]">
+          <div>• <strong>COG Bands:</strong> `0.85` Cyan / `1.3` Blue / `1.85` Red + Center-Line Pullbacks</div>
+          <div>• <strong>Triggers:</strong> Bullseye (`◎`) + `Engulfing / Harami / Piercing / Dark Cloud`</div>
+          <div>• <strong>Fib Entry:</strong> <strong>`23.6%`</strong> &amp; <strong>`38.2%`</strong> retracement zone</div>
+          <div>• <strong>Fib Exits:</strong> <strong>TP1 = `50%` Fib (Move SL → BE)</strong> • <strong>TP2 = `100%` Fib</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SCANNER ==================== -->
+    <section id="tab-scanner" class="hidden space-y-3.5">
+      <div class="card-glass accent-border rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold uppercase tracking-wide text-white">ChartHacker MTF Scanner</h2>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-white/5 accent-text border border-white/10">1 to 3 Timeframes</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1">Asset (optional)</label>
+            <input id="inpAssetHint" type="text" placeholder="Auto-detect (e.g. V75)" class="w-full bg-[#070b14] border border-white/10 rounded-xl px-2.5 py-2 text-white text-xs" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1">Entry Timeframe</label>
+            <select id="selTfHint" class="w-full bg-[#070b14] border border-white/10 rounded-xl px-2.5 py-2 text-white text-xs">
+              <option value="Auto-detect">Auto-detect</option>
+              <option value="1m">1m</option>
+              <option value="5m">5m</option>
+              <option value="15m">15m</option>
+              <option value="30m">30m</option>
+              <option value="1h">1h</option>
+              <option value="4h">4h</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="dropZone1" class="border-2 border-dashed border-white/15 hover:border-white/35 rounded-xl p-3 text-center cursor-pointer bg-[#070b14]">
+          <input id="fileInput1" type="file" accept="image/*" class="hidden" />
+          <div id="dropPlaceholder1" class="py-3">
+            <div class="text-xs font-bold accent-text uppercase">1. Entry Timeframe (Required)</div>
+            <p class="text-[11px] text-slate-300 mt-0.5">Tap to upload 1m, 5m, 15m, or 1h ChartHacker screenshot</p>
+          </div>
+          <div id="previewContainer1" class="hidden space-y-1.5">
+            <div class="flex justify-between text-[11px]"><span class="accent-text font-semibold">Entry Chart ✓</span><button id="btnClearImg1" type="button" class="text-rose-400">Remove</button></div>
+            <img id="previewFull1" class="w-full max-h-40 object-contain rounded-lg bg-black" />
+          </div>
+        </div>
+
+        <div id="dropZone2" class="border-2 border-dashed border-white/15 hover:border-white/35 rounded-xl p-3 text-center cursor-pointer bg-[#070b14]">
+          <input id="fileInput2" type="file" accept="image/*" class="hidden" />
+          <div id="dropPlaceholder2" class="py-2">
+            <div class="text-[11px] font-bold text-slate-200 uppercase">2. Mid Timeframe (Optional • 15m / 30m / 1h)</div>
+            <p class="text-[10px] text-slate-400">Checks 5/13 EMA, PeakBuySell & Fib alignment</p>
+          </div>
+          <div id="previewContainer2" class="hidden space-y-1.5">
+            <div class="flex justify-between text-[11px]"><span class="accent-text font-semibold">Mid TF Chart ✓</span><button id="btnClearImg2" type="button" class="text-rose-400">Remove</button></div>
+            <img id="previewFull2" class="w-full max-h-36 object-contain rounded-lg bg-black" />
+          </div>
+        </div>
+
+        <div id="dropZone3" class="border-2 border-dashed border-white/15 hover:border-white/35 rounded-xl p-3 text-center cursor-pointer bg-[#070b14]">
+          <input id="fileInput3" type="file" accept="image/*" class="hidden" />
+          <div id="dropPlaceholder3" class="py-2">
+            <div class="text-[11px] font-bold text-slate-200 uppercase">3. Higher Timeframe (Optional • 1h / 4h)</div>
+            <p class="text-[10px] text-slate-400">Locks COG macro trend & Supply/Demand Fib zones</p>
+          </div>
+          <div id="previewContainer3" class="hidden space-y-1.5">
+            <div class="flex justify-between text-[11px]"><span class="accent-text font-semibold">Higher TF Chart ✓</span><button id="btnClearImg3" type="button" class="text-rose-400">Remove</button></div>
+            <img id="previewFull3" class="w-full max-h-36 object-contain rounded-lg bg-black" />
+          </div>
+        </div>
+
+        <div class="bg-[#070b14] border border-white/10 rounded-xl p-2.5 space-y-2 text-[11px]">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-slate-200">Require Band / Fib Touch (Cuts Chop)</span>
+            <input id="chkBandTouch" type="checkbox" checked class="accent-blue-500 scale-110" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-slate-200">Allow Center-Line Trend Pullbacks</span>
+            <input id="chkCenterPullback" type="checkbox" checked class="accent-blue-500 scale-110" />
+          </label>
+        </div>
+
+        <button id="btnScan" disabled class="w-full py-3 rounded-xl font-extrabold text-sm accent-btn disabled:opacity-40 text-white uppercase tracking-wider flex items-center justify-center gap-2">
+          <span id="scanSpinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+          <span id="scanBtnText">Analyze ChartHacker MTF</span>
+        </button>
+
+        <p id="errorBox" class="hidden text-xs text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-xl p-3"></p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SIGNALS ==================== -->
+    <section id="tab-signals" class="hidden space-y-4">
+      <div class="card-glass accent-border rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div id="badgePairTf" class="text-base font-extrabold mono text-white">WAITING FOR SCAN</div>
+            <div id="lblTimeframesUsed" class="text-[10px] text-slate-400 mono">Single / Multi-Timeframe</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="badgeSignal" class="px-3.5 py-1 rounded-full text-xs font-extrabold tracking-wide bg-slate-800 text-slate-300 border border-white/10">WAIT</span>
+            <button onclick="speakCurrentSignal()" class="px-2.5 py-1 rounded-full text-[11px] font-bold accent-bg text-white">🔊</button>
+          </div>
+        </div>
+
+        <!-- Confluence Score -->
+        <div>
+          <div class="flex justify-between text-[10px] uppercase font-bold mb-1">
+            <span class="text-slate-400">ChartHacker Confluence</span>
+            <span id="lblProbPct" class="mono accent-text">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+            <div id="barProb" class="h-full accent-bg transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <p id="lblSummary" class="text-xs text-slate-200 leading-relaxed">
+          Upload 1 to 3 ChartHacker Pro screenshots to read COG bands, Bullseye swings, and Fib `23.6% / 38.2%` → `50%` → `100%` levels.
+        </p>
+
+        <!-- Structured Breakdown -->
+        <div class="space-y-2.5 text-xs">
+          <div class="bg-[#070b14] border border-white/10 rounded-xl p-3">
+            <div class="text-[10px] font-bold uppercase tracking-wider accent-text mb-1.5">Trend & Dashboard Metrics</div>
+            <ul id="listTrend" class="space-y-1 text-slate-300 text-[11px]"><li>—</li></ul>
+          </div>
+
+          <div class="bg-[#070b14] border border-white/10 rounded-xl p-3">
+            <div class="text-[10px] font-bold uppercase tracking-wider accent-text mb-1.5">COG Bands, Supply/Demand & Auto-Fib</div>
+            <ul id="listZones" class="space-y-1 text-slate-300 text-[11px]"><li>—</li></ul>
+          </div>
+
+          <div class="bg-[#070b14] border border-white/10 rounded-xl p-3">
+            <div class="text-[10px] font-bold uppercase tracking-wider accent-text mb-1.5">Entry Trigger & Confirmations</div>
+            <ul id="listTriggers" class="space-y-1 text-slate-300 text-[11px]"><li>—</li></ul>
+          </div>
+        </div>
+
+        <!-- Fibonacci Entry & Exit Grid (23.6/38.2 Entry -> 50% TP1 -> 100% TP2) -->
+        <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+          <div class="bg-[#070b14] border border-white/10 rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase" id="lblEntryFib">Entry (23.6% / 38.2%)</div>
+            <input id="outEntry" type="number" step="any" placeholder="—" class="w-full bg-transparent text-white mono font-bold text-sm focus:outline-none" />
+          </div>
+          <div class="bg-rose-950/30 border border-rose-500/40 rounded-xl p-2.5">
+            <div class="text-[10px] text-rose-400 uppercase">Stop Loss (Outside 0%)</div>
+            <input id="outSL" type="number" step="any" placeholder="—" class="w-full bg-transparent text-rose-300 mono font-bold text-sm focus:outline-none" />
+          </div>
+          <div class="bg-emerald-950/30 border border-emerald-500/40 rounded-xl p-2.5">
+            <div class="text-[10px] text-emerald-400 uppercase">TP1 (50% Fib • BE)</div>
+            <input id="outTP1" type="number" step="any" placeholder="—" class="w-full bg-transparent text-emerald-300 mono font-bold text-sm focus:outline-none" />
+          </div>
+          <div class="bg-emerald-950/30 border border-emerald-500/40 rounded-xl p-2.5">
+            <div class="text-[10px] text-emerald-400 uppercase">TP2 (100% Fib)</div>
+            <input id="outTP2" type="number" step="any" placeholder="—" class="w-full bg-transparent text-emerald-300 mono font-bold text-sm focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-[11px]">
+          <div class="bg-white/5 rounded-xl p-2 border border-white/10 text-center">
+            <span class="text-slate-400 block">Alt Entry (38.2%)</span>
+            <span id="outAltEntry" class="mono font-bold text-white">—</span>
+          </div>
+          <div class="bg-white/5 rounded-xl p-2 border border-white/10 text-center">
+            <span class="text-slate-400 block">R:R (TP1 / TP2)</span>
+            <span id="outRR" class="mono font-bold accent-text">—</span>
+          </div>
+          <div class="bg-white/5 rounded-xl p-2 border border-white/10 text-center">
+            <span class="text-slate-400 block">0.01 Risk</span>
+            <span id="outRiskZar" class="mono font-bold text-rose-300">—</span>
+          </div>
+        </div>
+
+        <div id="smallAcctBanner" class="hidden p-3 rounded-xl border text-xs"></div>
+
+        <button onclick="askAboutLastScan()" class="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold accent-text">
+          🎙️ Ask AI Mentor About This Setup →
+        </button>
+      </div>
+
+      <div class="card-glass rounded-2xl p-4 space-y-2">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xs font-bold uppercase text-white">Scan History</h3>
+          <button id="btnClearHistory" class="text-[11px] text-slate-400 hover:text-rose-400">Clear</button>
+        </div>
+        <div id="historyList" class="space-y-1.5 text-xs text-slate-400">No scans yet.</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: AI CHAT ==================== -->
+    <section id="tab-chat" class="hidden space-y-3">
+      <div class="card-glass accent-border rounded-2xl p-4 flex flex-col h-[72vh]">
+        <div class="flex items-center justify-between pb-2.5 border-b border-white/10">
+          <div>
+            <h2 class="text-sm font-bold text-white">BluePulse AI Mentor</h2>
+            <p class="text-[10px] text-slate-400">Tap 🎤 Mic to talk or type below</p>
+          </div>
+          <button onclick="stopSpeaking()" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] text-slate-300">Mute</button>
+        </div>
+
+        <div id="chatMessages" class="flex-1 overflow-y-auto py-3 space-y-2.5 text-xs">
+          <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-slate-200 leading-relaxed">
+            <strong class="accent-text block mb-1">BluePulse Mentor</strong>
+            Upload your <strong>ChartHacker Pro</strong> screenshots under Scan, or tap <strong>🎤 Mic</strong> to ask about COG bands, Bullseye signals, `23.6% / 38.2%` entries, or `50% / 100%` Fib exits!
+          </div>
+        </div>
+
+        <div class="flex gap-1.5 overflow-x-auto pb-2 text-[10px] shrink-0">
+          <button onclick="sendQuickChat('Explain my last scan: COG band position, 23.6%/38.2% entry, SL, and 50%/100% Fib TP1 & TP2.')" class="px-2.5 py-1.5 rounded-full bg-white/5 border border-white/15 text-slate-200 whitespace-nowrap">Explain Last Scan</button>
+          <button onclick="sendQuickChat('Should I enter at 23.6% or wait for 38.2% / center-line pullback?')" class="px-2.5 py-1.5 rounded-full bg-white/5 border border-white/15 text-slate-200 whitespace-nowrap">23.6% or 38.2%?</button>
+        </div>
+
+        <div class="flex gap-2 pt-1 shrink-0 items-center">
+          <button id="btnMic" type="button" class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-base shrink-0">🎤</button>
+          <input id="inpChat" type="text" placeholder="Tap 🎤 to speak or type..." class="flex-1 bg-[#070b14] border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none" />
+          <button id="btnSendChat" class="px-3.5 py-2.5 rounded-xl accent-btn text-white text-xs font-bold shrink-0">Send</button>
+        </div>
+        <div id="micStatus" class="hidden text-[10px] accent-text pt-1 text-center font-semibold">Listening...</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SETTINGS ==================== -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div class="card-glass accent-border rounded-2xl p-4 space-y-3 text-xs">
+        <div class="flex justify-between items-center">
+          <h2 class="text-sm font-bold text-white">1. AI Engine & Connection Test</h2>
+          <button id="btnFetchModels" type="button" class="text-[11px] accent-text font-semibold">Fetch Models</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="selProvider" class="bg-[#070b14] border border-white/10 rounded-xl px-2.5 py-2 text-white">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="custom">OpenRouter</option>
+          </select>
+          <input id="inpModel" type="text" value="gemini-3.5-flash-lite" list="modelSuggestions" class="bg-[#070b14] border border-white/10 rounded-xl px-2.5 py-2 mono text-white" />
+          <datalist id="modelSuggestions">
+            <option value="gemini-3.5-flash-lite"></option>
+            <option value="gemini-3.7-flash"></option>
+            <option value="gemini-3.6-flash"></option>
+            <option value="gemini-3.1-flash-lite"></option>
+            <option value="gemini-3.8-flash"></option>
+            <option value="gpt-6.2-sol"></option>
+          </datalist>
+        </div>
+        <input id="inpEndpoint" type="text" value="https://openrouter.ai/api/v1/chat/completions" class="hidden w-full bg-[#070b14] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+        <input id="inpApiKey" type="password" placeholder="Paste your Gemini API Key (AIza...)..." class="w-full bg-[#070b14] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+        <button id="btnTestApi" type="button" class="w-full py-2 rounded-xl accent-bg text-white font-bold text-xs">
+          Test API Key Connection
+        </button>
+        <div id="lblApiTestStatus" class="hidden text-[11px] p-2 rounded-lg bg-[#070b14] border border-white/10"></div>
+      </div>
+
+      <div class="card-glass rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">2. Theme Color & Name</h2>
+        <div class="grid grid-cols-4 gap-3 text-center text-[11px]">
+          <button onclick="setThemeColor('#3b82f6','Blue')" class="flex flex-col items-center gap-1"><span class="w-9 h-9 rounded-full bg-[#3b82f6] border-2 border-white/40"></span><span>Blue</span></button>
+          <button onclick="setThemeColor('#ef4444','Red')" class="flex flex-col items-center gap-1"><span class="w-9 h-9 rounded-full bg-[#ef4444] border-2 border-white/20"></span><span>Red</span></button>
+          <button onclick="setThemeColor('#10b981','Green')" class="flex flex-col items-center gap-1"><span class="w-9 h-9 rounded-full bg-[#10b981] border-2 border-white/20"></span><span>Green</span></button>
+          <button onclick="setThemeColor('#a855f7','Purple')" class="flex flex-col items-center gap-1"><span class="w-9 h-9 rounded-full bg-[#a855f7] border-2 border-white/20"></span><span>Purple</span></button>
+        </div>
+        <div class="flex items-center justify-between bg-[#070b14] border border-white/10 rounded-xl px-3 py-2 text-xs">
+          <span class="text-slate-300">Brand Name</span>
+          <input id="inpBrandName" type="text" value="BLUEPULSE AI" class="bg-transparent text-right text-white font-bold focus:outline-none" />
+        </div>
+        <div class="flex items-center justify-between bg-[#070b14] border border-white/10 rounded-xl px-3 py-2 text-xs">
+          <span class="text-slate-300">Custom Color</span>
+          <input id="inpCustomColor" type="color" value="#3b82f6" class="w-10 h-7 bg-transparent border-0 cursor-pointer" />
+        </div>
+      </div>
+
+      <div class="card-glass rounded-2xl p-4 space-y-3 text-xs">
+        <h2 class="text-sm font-bold text-white">3. Risk Guard (ZAR / Cent / USD)</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-400 mb-1">Account Type</label>
+            <select id="selAcctType" class="w-full bg-[#070b14] border border-white/10 rounded-xl px-2 py-2 text-white">
+              <option value="cent">Cent (USC • 1/100th)</option>
+              <option value="standard">Standard USD</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Balance (ZAR R)</label>
+            <input id="inpBalanceZar" type="number" step="any" value="300" class="w-full bg-[#070b14] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Max Risk %</label>
+            <input id="inpMaxRiskPct" type="number" step="0.5" value="5" class="w-full bg-[#070b14] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">$ / 1.0 Move (0.01 std)</label>
+            <input id="inpDollarPerUnit" type="number" step="any" value="0.01" class="w-full bg-[#070b14] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-40 card-glass rounded-2xl px-2 py-1.5 shadow-2xl">
+    <div class="grid grid-cols-5 gap-1">
+      <button id="nav-home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl accent-text bg-white/5">
+        <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px] font-semibold">Home</span>
+      </button>
+      <button id="nav-scanner" onclick="switchTab('scanner')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+        <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2"/></svg>
+        <span class="text-[10px] font-semibold">Scan</span>
+      </button>
+      <button id="nav-signals" onclick="switchTab('signals')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+        <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[10px] font-semibold">Signals</span>
+      </button>
+      <button id="nav-chat" onclick="switchTab('chat')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+        <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+        <span class="text-[10px] font-semibold">AI Chat</span>
+      </button>
+      <button id="nav-settings" onclick="switchTab('settings')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+        <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="text-[10px] font-semibold">Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const CHARTHACKER_SYSTEM_PROMPT = `You are the ChartHacker Pro Multi-Timeframe AI Scanner. Do NOT use or mention ChartPrime Break Sup/Res. Rely EXCLUSIVELY on the ChartHacker Pro indicator system visible on the screenshots:
+1. PARABOLIC COG WAVE (Polynomial Regression Arc):
+   - Cyan Inner Band (0.85), Blue Outer Band (1.3), Red Extreme Outer Band (1.85), plus Center Dotted Line.
+   - Lower Blue/Red/Green band touch = BUY zone. Upper Blue/Red band touch = SELL zone. Center-line pullback in active trend = continuation entry.
+2. BULLSEYE SWINGS & CANDLE PATTERNS:
+   - Green Bullseye circle + "Buy Rev" / "Bullish Engulfing" / "Bull Harami" / "Bullish Piercing" / "Buy Trend" (5/13 EMA cross).
+   - Red Bullseye circle + "Sell Rev" / "Bearish Engulfing" / "Dark Cloud" / "Bear Harami" / "Sell Trend" (5/13 EMA cross).
+3. SUPPLY & DEMAND BOXES + AUTO-FIBONACCI ENTRY & EXIT RULES (CRITICAL):
+   - ChartHacker draws Red Supply & Green Demand boxes with Auto-Fib levels: 0%, 23.6% ENTRY, 38.2%, 50%, 61.8%, 76.4%, 100%.
+   - ENTRIES: Look for entry at the 23.6% Fib ("23.6% ENTRY" line) or 38.2% Fib level (aligned with COG band touch or Center-Line pullback + candle trigger).
+   - STOP LOSS: Place stop_loss safely outside the 0% origin box, Bullseye swing wick, or 1.85x Red Outer Band.
+   - TAKE PROFITS:
+     * tp1_50_fib = Exact 50% Fibonacci level (Lock profit & move SL to Breakeven!).
+     * tp2_100_fib = Exact 100% Fibonacci level (Opposing Supply/Demand box!).
+4. ON-CHART DASHBOARD:
+   - Read "Market Range", "Market Condition" (e.g. SAFE TRADE), "PeakBuySell" (Bull/Bear), "Trend Bias", "RSI(14)", and "Signal" directly from the table on the chart.`;
+
+    const JSON_SCHEMA = `
+Read the EXACT symbol name & timeframe from the top-left of Image 1 (e.g., Volatility 75 (1s), Volatility 75, FX Vol 40, GBPJPY, XAUUSD, NAS100).
+Return ONLY valid JSON (no markdown fences):
+{
+  "symbol": "EXACT symbol name from chart",
+  "timeframe": "string (e.g. 15m, 5m, 1m, 1h)",
+  "timeframes_analyzed": "string (e.g. 15m + 1h + 4h)",
+  "signal": "BUY" | "SELL" | "WAIT",
+  "win_probability": number (0 to 100),
+  "summary": "2-3 sentence summary explaining COG wave band, 23.6%/38.2% Fib entry, 50%/100% Fib targets, and dashboard readings",
+  "trend_and_structure": ["bullet 1 (HTF COG & 5/13 EMA)", "bullet 2 (PeakBuySell & Trend Bias)", "bullet 3 (RSI & Market Condition)"],
+  "key_zones": ["bullet 1 (0% Origin Box & 23.6%/38.2% Fib Entry)", "bullet 2 (50% Fib TP1 & 100% Fib TP2)", "bullet 3 (COG Band 0.85/1.3/1.85 level)"],
+  "entry_triggers": ["✓ trigger 1", "✓ trigger 2", "✓ trigger 3"],
+  "entry_236_or_382": number | null,
+  "alt_entry_382": number | null,
+  "stop_loss": number | null,
+  "tp1_50_fib": number | null,
+  "tp2_100_fib": number | null
+}`;
+
+    const el = (id) => document.getElementById(id);
+    let imgs = { 1: null, 2: null, 3: null };
+    let voiceEnabled = localStorage.getItem('bp_voice') !== '0';
+    let lastScanData = JSON.parse(localStorage.getItem('ch_last_scan2') || 'null');
+    let chatHistory = [];
+    let fetchedGeminiModels = JSON.parse(localStorage.getItem('bp_gemini_models') || '[]');
+    let recognition = null, isListening = false;
+
+    function updateSastClock() {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Johannesburg', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(new Date());
+      const getP = (t) => parts.find(p => p.type === t)?.value || '';
+      const day = getP('weekday'), hh = parseInt(getP('hour'), 10), mm = parseInt(getP('minute'), 10), mins = hh * 60 + mm;
+      el('lblSastTop').textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+      el('lblSastClock').textContent = `${day} ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} SAST`;
+
+      if (day === 'Sat' || day === 'Sun') {
+        el('lblSessionAdvice').textContent = '🟢 Weekend Active — Deriv Volatility & Weltrade Synthetics (24/7)';
+        el('lblSessionBestPairs').textContent = 'Best right now: Volatility 75 / 75 (1s), FX Vol & BTCUSD';
+      } else if (mins >= 600 && mins <= 750) {
+        el('lblSessionAdvice').textContent = '🟢 London Prime (10:00 – 12:30 SAST)';
+        el('lblSessionBestPairs').textContent = 'GER30, XAUUSD, GBPJPY + 24/7 Synthetics';
+      } else if (mins >= 1010 && mins <= 1170) {
+        el('lblSessionAdvice').textContent = '🟢 New York Prime (17:00 – 19:30 SAST)';
+        el('lblSessionBestPairs').textContent = 'NAS100, US30, XAUUSD, BTCUSD + Synthetics';
+      } else {
+        el('lblSessionAdvice').textContent = '🟡 Off-Peak / Synthetics Window';
+        el('lblSessionBestPairs').textContent = 'Deriv Volatility & FX Vol move 24/7; wait for 10:00/17:00 for indices';
+      }
+    }
+    setInterval(updateSastClock, 15000);
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      localStorage.setItem('bp_voice', voiceEnabled ? '1' : '0');
+      el('btnToggleVoiceHdr').textContent = voiceEnabled ? '🔊 Voice: ON' : '🔇 Voice: OFF';
+      if (!voiceEnabled) stopSpeaking(); else speakText('Voice ready.');
+    }
+    function stopSpeaking() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+    function speakText(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        setTimeout(() => { const u = new SpeechSynthesisUtterance(text.replace(/[*_`#✓]/g, '')); window.speechSynthesis.speak(u); }, 60);
+      } catch (e) {}
+    }
+
+    function speakCurrentSignal() {
+      if (!lastScanData) return speakText('No scan yet.');
+      const prev = voiceEnabled; voiceEnabled = true;
+      speakText(`${lastScanData.symbol} on ${lastScanData.timeframe}. Signal ${lastScanData.signal}, confluence ${lastScanData.win_probability} percent. Fib entry ${lastScanData.entry_236_or_382 || 'wait'}. Stop loss ${lastScanData.stop_loss || 'none'}. Take profit 1 at 50 percent Fib ${lastScanData.tp1_50_fib || 'none'} for breakeven, and take profit 2 at 100 percent Fib ${lastScanData.tp2_100_fib || 'none'}. ${lastScanData.summary}`);
+      voiceEnabled = prev;
+    }
+
+    function setupMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      el('btnMic').addEventListener('click', () => {
+        if (!SR) return alert('Use Chrome for voice mic, or type below.');
+        if (isListening && recognition) { recognition.stop(); return; }
+        stopSpeaking();
+        recognition = new SR(); recognition.lang = 'en-US';
+        recognition.onstart = () => { isListening = true; el('micStatus').classList.remove('hidden'); el('btnMic').classList.add('accent-bg', 'text-white'); };
+        recognition.onresult = (e) => { const t = e.results?.[0]?.[0]?.transcript; if (t) sendChatMessage(t); };
+        recognition.onerror = () => { isListening = false; el('micStatus').classList.add('hidden'); el('btnMic').classList.remove('accent-bg', 'text-white'); };
+        recognition.onend = () => { isListening = false; el('micStatus').classList.add('hidden'); el('btnMic').classList.remove('accent-bg', 'text-white'); };
+        recognition.start();
+      });
+    }
+    setupMic();
+
+    function showToast(title, sub) {
+      el('toastTitle').textContent = title; el('toastSub').textContent = sub;
+      el('toastBox').classList.remove('hidden');
+      clearTimeout(window._tT); window._tT = setTimeout(() => el('toastBox').classList.add('hidden'), 2600);
+    }
+    function hexToRgb(hex) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return m ? `${parseInt(m[1],16)}, ${parseInt(m[2],16)}, ${parseInt(m[3],16)}` : '59, 130, 246';
+    }
+    function setThemeColor(hex, label) {
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-rgb', hexToRgb(hex));
+      el('inpCustomColor').value = hex; localStorage.setItem('bp_theme_hex', hex);
+      if (label) showToast('Theme Updated', label);
+    }
+    el('inpCustomColor').addEventListener('input', (e) => setThemeColor(e.target.value, 'Custom'));
+
+    function switchTab(name) {
+      ['home', 'scanner', 'signals', 'chat', 'settings'].forEach(t => {
+        el(`tab-${t}`).classList.toggle('hidden', t !== name);
+        const btn = el(`nav-${t}`);
+        if (t === name) { btn.classList.add('accent-text', 'bg-white/5'); btn.classList.remove('text-slate-400'); }
+        else { btn.classList.remove('accent-text', 'bg-white/5'); btn.classList.add('text-slate-400'); }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function initSettings() {
+      setThemeColor(localStorage.getItem('bp_theme_hex') || '#3b82f6', null);
+      el('btnToggleVoiceHdr').textContent = voiceEnabled ? '🔊 Voice: ON' : '🔇 Voice: OFF';
+      el('inpBrandName').value = localStorage.getItem('bp_brand') || 'BLUEPULSE AI';
+      document.querySelectorAll('.brand-name-text').forEach(n => n.textContent = el('inpBrandName').value);
+      el('selProvider').value = localStorage.getItem('bp_provider') || 'gemini';
+      el('inpModel').value = localStorage.getItem('bp_model') || 'gemini-3.5-flash-lite';
+      el('inpApiKey').value = localStorage.getItem('bp_apikey') || '';
+      el('selAcctType').value = localStorage.getItem('bp_acct_type') || 'cent';
+      el('inpBalanceZar').value = localStorage.getItem('bp_bal_zar') || '300';
+      el('inpMaxRiskPct').value = localStorage.getItem('bp_risk_pct') || '5';
+      el('inpDollarPerUnit').value = localStorage.getItem('bp_dpu') || '0.01';
+      updateSastClock();
+      renderHistory();
+      if (lastScanData) renderResult(lastScanData, false);
+    }
+
+    ['inpBrandName', 'selProvider', 'inpModel', 'inpApiKey', 'selAcctType', 'inpBalanceZar', 'inpMaxRiskPct', 'inpDollarPerUnit'].forEach(id => {
+      el(id).addEventListener('input', () => {
+        localStorage.setItem('bp_brand', el('inpBrandName').value);
+        document.querySelectorAll('.brand-name-text').forEach(n => n.textContent = el('inpBrandName').value || 'BLUEPULSE AI');
+        localStorage.setItem('bp_provider', el('selProvider').value);
+        localStorage.setItem('bp_model', el('inpModel').value);
+        localStorage.setItem('bp_apikey', el('inpApiKey').value);
+        localStorage.setItem('bp_acct_type', el('selAcctType').value);
+        localStorage.setItem('bp_bal_zar', el('inpBalanceZar').value);
+        localStorage.setItem('bp_risk_pct', el('inpMaxRiskPct').value);
+        localStorage.setItem('bp_dpu', el('inpDollarPerUnit').value);
+        recalculateRR();
+      });
+    });
+
+    function setupSlot(n) {
+      const drop = el(`dropZone${n}`), inp = el(`fileInput${n}`), clr = el(`btnClearImg${n}`);
+      drop.addEventListener('click', (e) => { if (e.target.id !== `btnClearImg${n}`) inp.click(); });
+      inp.addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          imgs[n] = ev.target.result.split(',')[1];
+          el(`previewFull${n}`).src = ev.target.result;
+          el(`dropPlaceholder${n}`).classList.add('hidden');
+          el(`previewContainer${n}`).classList.remove('hidden');
+          el('btnScan').disabled = !imgs[1];
+          el('errorBox').classList.add('hidden');
+        };
+        r.readAsDataURL(f);
+      });
+      clr.addEventListener('click', (e) => {
+        e.stopPropagation(); imgs[n] = null; inp.value = '';
+        el(`dropPlaceholder${n}`).classList.remove('hidden');
+        el(`previewContainer${n}`).classList.add('hidden');
+        el('btnScan').disabled = !imgs[1];
+      });
+    }
+    setupSlot(1); setupSlot(2); setupSlot(3);
+
+    function renderResult(raw, shouldSpeak = true) {
+      lastScanData = raw;
+      localStorage.setItem('ch_last_scan2', JSON.stringify(raw));
+      const sig = (raw.signal || "WAIT").toUpperCase();
+
+      el('badgePairTf').textContent = `${raw.symbol || 'CHART'} — ${raw.timeframe || 'TF'}`;
+      el('lblTimeframesUsed').textContent = raw.timeframes_analyzed || raw.timeframe || 'Single Chart';
+
+      const b = el('badgeSignal');
+      b.className = "px-3.5 py-1 rounded-full text-xs font-extrabold tracking-wide border ";
+      if (sig === "BUY") { b.className += "bg-emerald-500/20 text-emerald-300 border-emerald-500/50"; b.textContent = "BUY"; }
+      else if (sig === "SELL") { b.className += "bg-rose-500/20 text-rose-300 border-rose-500/50"; b.textContent = "SELL"; }
+      else { b.className += "bg-amber-500/20 text-amber-300 border-amber-500/50"; b.textContent = "WAIT FOR SETUP"; }
+
+      const prob = Math.max(0, Math.min(100, Number(raw.win_probability || 0)));
+      el('lblProbPct').textContent = `${prob}%`;
+      el('barProb').style.width = `${prob}%`;
+      el('lblSummary').textContent = raw.summary || '—';
+
+      el('listTrend').innerHTML = (raw.trend_and_structure || ['—']).map(x => `<li>• ${x}</li>`).join('');
+      el('listZones').innerHTML = (raw.key_zones || ['—']).map(x => `<li>• ${x}</li>`).join('');
+      el('listTriggers').innerHTML = (raw.entry_triggers || ['—']).map(x => `<li class="text-emerald-300">${x}</li>`).join('');
+
+      el('outEntry').value = raw.entry_236_or_382 ?? '';
+      el('outSL').value = raw.stop_loss ?? '';
+      el('outTP1').value = raw.tp1_50_fib ?? '';
+      el('outTP2').value = raw.tp2_100_fib ?? '';
+      el('outAltEntry').textContent = raw.alt_entry_382 ?? '—';
+      recalculateRR();
+
+      if (shouldSpeak) {
+        const hist = JSON.parse(localStorage.getItem('ch_history2') || '[]');
+        hist.unshift({ time: new Date().toLocaleTimeString(), symbol: raw.symbol, tf: raw.timeframe, signal: sig, prob, entry: raw.entry_236_or_382, tp1: raw.tp1_50_fib, tp2: raw.tp2_100_fib });
+        localStorage.setItem('ch_history2', JSON.stringify(hist.slice(0, 15)));
+        renderHistory();
+        switchTab('signals');
+        speakCurrentSignal();
+      }
+    }
+
+    function recalculateRR() {
+      const e = parseFloat(el('outEntry').value), s = parseFloat(el('outSL').value);
+      const t1 = parseFloat(el('outTP1').value), t2 = parseFloat(el('outTP2').value);
+      if (isNaN(e) || isNaN(s) || e === s) { el('outRR').textContent = '—'; el('outRiskZar').textContent = '—'; el('smallAcctBanner').classList.add('hidden'); return; }
+      const dist = Math.abs(e - s);
+      const rr1 = !isNaN(t1) ? `1:${(Math.abs(t1 - e) / dist).toFixed(1)}` : '—';
+      const rr2 = !isNaN(t2) ? `1:${(Math.abs(t2 - e) / dist).toFixed(1)}` : '—';
+      el('outRR').textContent = `${rr1} / ${rr2}`;
+
+      const dpu = parseFloat(el('inpDollarPerUnit').value) || 0.01;
+      const isCent = el('selAcctType').value === 'cent';
+      const riskZar = dist * dpu * (isCent ? 0.01 : 1) * 17.5;
+      el('outRiskZar').textContent = `R${riskZar.toFixed(2)}`;
+
+      const bal = parseFloat(el('inpBalanceZar').value) || 300, maxZar = (bal * (parseFloat(el('inpMaxRiskPct').value) || 5)) / 100;
+      const sb = el('smallAcctBanner'); sb.classList.remove('hidden');
+      if (riskZar > maxZar) {
+        sb.className = "p-3 rounded-xl border text-xs bg-rose-950/60 border-rose-500/50 text-rose-200";
+        sb.innerHTML = `<strong>RISK NOTE:</strong> 0.01 lot risks <strong>R${riskZar.toFixed(2)}</strong> (above R${maxZar.toFixed(2)} limit).`;
+      } else {
+        sb.className = "p-3 rounded-xl border text-xs bg-emerald-950/40 border-emerald-500/40 text-emerald-200";
+        sb.innerHTML = `<strong>RISK OK:</strong> 0.01 lot risks <strong>R${riskZar.toFixed(2)}</strong>. Lock Breakeven at TP1 (50% Fib)!`;
+      }
+    }
+    ['outEntry', 'outSL', 'outTP1', 'outTP2'].forEach(id => el(id).addEventListener('input', recalculateRR));
+
+    function renderHistory() {
+      const hist = JSON.parse(localStorage.getItem('ch_history2') || '[]');
+      el('historyList').innerHTML = hist.length ? hist.map(h => `
+        <div class="flex justify-between p-2 rounded-xl bg-[#070b14] border border-white/10">
+          <div><span class="mono font-bold ${h.signal==='BUY'?'text-emerald-400':h.signal==='SELL'?'text-rose-400':'text-amber-300'}">${h.signal}</span> <span class="text-white ml-1">${h.symbol} (${h.tf})</span></div>
+          <div class="mono text-slate-400">${h.prob}% • ${h.entry || 'Wait'}</div>
+        </div>`).join('') : '<div class="text-slate-500">No scans yet.</div>';
+    }
+    el('btnClearHistory').addEventListener('click', () => { localStorage.removeItem('ch_history2'); renderHistory(); });
+
+    async function callGemini(primaryModel, key, sysPrompt, contents, jsonMode = true, onTry = null) {
+      const candidates = [...new Set([primaryModel, 'gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', ...fetchedGeminiModels.filter(m => m.includes('flash'))].filter(Boolean))];
+      let lastErr = null;
+      for (const m of candidates.slice(0, 6)) {
+        if (onTry) onTry(m);
+        const cfg = { temperature: 0.15, maxOutputTokens: 2048 };
+        if (jsonMode) cfg.responseMimeType = "application/json";
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents, generationConfig: cfg })
+        });
+        const data = await res.json();
+        if (!data.error) return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        lastErr = data.error.message || "API Error";
+        if (!/high demand|overloaded|quota|rate|429|503|not found|not supported/i.test(lastErr)) throw new Error(lastErr);
+      }
+      throw new Error(lastErr || "Servers busy.");
+    }
+
+    el('btnTestApi').addEventListener('click', async () => {
+      const key = el('inpApiKey').value.trim(), box = el('lblApiTestStatus');
+      if (!key) return alert('Paste your Gemini API Key first.');
+      box.classList.remove('hidden'); box.textContent = 'Testing connection...';
+      try {
+        const txt = await callGemini(el('inpModel').value.trim(), key, 'Reply with OK.', [{ role: 'user', parts: [{ text: 'Reply OK' }] }], false);
+        box.className = 'text-[11px] p-2 rounded-lg bg-emerald-950/50 border border-emerald-500/40 text-emerald-300';
+        box.textContent = `✅ Connected! Response: "${txt.trim().slice(0, 30)}"`;
+      } catch (e) {
+        box.className = 'text-[11px] p-2 rounded-lg bg-rose-950/50 border border-rose-500/40 text-rose-300';
+        box.textContent = `❌ Failed: ${e.message}`;
+      }
+    });
+
+    el('btnFetchModels').addEventListener('click', async () => {
+      const key = el('inpApiKey').value.trim();
+      if (!key) return alert('Enter API key first.');
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        const d = await r.json(); if (d.error) throw new Error(d.error.message);
+        const models = (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''));
+        fetchedGeminiModels = models; localStorage.setItem('bp_gemini_models', JSON.stringify(models));
+        el('modelSuggestions').innerHTML = models.map(m => `<option value="${m}"></option>`).join('');
+        showToast('Models Loaded', `${models.length} models ready`);
+      } catch (e) { alert('Error: ' + e.message); }
+    });
+
+    el('btnScan').addEventListener('click', async () => {
+      const key = el('inpApiKey').value.trim(), model = el('inpModel').value.trim();
+      if (!key) { el('errorBox').textContent = 'Add your Gemini API Key in Settings first (then tap Test API Key).'; el('errorBox').classList.remove('hidden'); return; }
+      el('errorBox').classList.add('hidden'); el('btnScan').disabled = true; el('scanSpinner').classList.remove('hidden');
+
+      const rulesNote = `Require Band/Fib Touch = ${el('chkBandTouch').checked}. Allow Center-Line Trend Pullbacks = ${el('chkCenterPullback').checked}. Asset Hint = ${el('inpAssetHint').value || 'Auto-detect'}. Entry TF Hint = ${el('selTfHint').value}.`;
+      const sysPrompt = `${CHARTHACKER_SYSTEM_PROMPT}\n${rulesNote}\n\n${JSON_SCHEMA}`;
+      const parts = [{ text: `Analyze these ChartHacker Pro screenshots (${imgs[2] || imgs[3] ? 'Multi-Timeframe' : 'Single Timeframe'}). Image 1 is Entry TF${imgs[2] ? ', Image 2 is Mid TF' : ''}${imgs[3] ? ', Image 3 is Higher TF' : ''}. Read COG wave bands, Bullseyes, 5/13 EMA, Dashboard, and exact Auto-Fib 23.6%/38.2% entries & 50%/100% targets. Output strict JSON.` }];
+      parts.push({ inline_data: { mime_type: "image/png", data: imgs[1] } });
+      if (imgs[2]) parts.push({ inline_data: { mime_type: "image/png", data: imgs[2] } });
+      if (imgs[3]) parts.push({ inline_data: { mime_type: "image/png", data: imgs[3] } });
+
+      try {
+        const rawText = await callGemini(model, key, sysPrompt, [{ role: "user", parts }], true, (m) => el('scanBtnText').textContent = `Analyzing (${m})...`);
+        const match = rawText.match(/\{[\s\S]*\}/);
+        if (!match) throw new Error('Invalid AI response format. Tap Analyze again.');
+        renderResult(JSON.parse(match[0]), true);
+      } catch (err) {
+        el('errorBox').textContent = 'Scan failed: ' + err.message; el('errorBox').classList.remove('hidden');
+      } finally {
+        el('btnScan').disabled = !imgs[1]; el('scanSpinner').classList.add('hidden'); el('scanBtnText').textContent = 'Analyze ChartHacker MTF';
+      }
+    });
+
+    function appendChat(role, text) {
+      const box = el('chatMessages'), div = document.createElement('div');
+      div.className = role === 'user' ? "ml-8 p-3 rounded-2xl accent-bg text-white leading-relaxed" : "mr-4 p-3 rounded-2xl bg-white/5 border border-white/10 text-slate-200 leading-relaxed whitespace-pre-line";
+      div.innerHTML = role === 'user' ? text : `<strong class="accent-text block mb-1">BluePulse Mentor</strong>${text}`;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChatMessage(q) {
+      const text = (q || el('inpChat').value).trim(); if (!text) return;
+      const key = el('inpApiKey').value.trim(); if (!key) return alert('Add API key in Settings first.');
+      el('inpChat').value = ''; appendChat('user', text);
+      chatHistory.push({ role: 'user', parts: [{ text }] });
+      const ctx = lastScanData ? `LAST SCAN: ${JSON.stringify(lastScanData)}` : 'No chart scanned yet.';
+      const sys = `${CHARTHACKER_SYSTEM_PROMPT}\nSpeak concisely (3-5 sentences) to the user in South Africa (${el('lblSastClock').textContent}). ${ctx}`;
+      try {
+        const reply = await callGemini(el('inpModel').value.trim(), key, sys, chatHistory.slice(-8), false);
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendChat('model', reply); speakText(reply);
+      } catch (e) { appendChat('model', 'Error: ' + e.message); }
+    }
+
+    function sendQuickChat(t) { sendChatMessage(t); }
+    function askAboutLastScan() { switchTab('chat'); sendChatMessage('Explain my last ChartHacker scan: COG bands, Bullseye, 23.6%/38.2% entry, SL, and 50%/100% Fib TP1 & TP2.'); }
+    el('btnSendChat').addEventListener('click', () => sendChatMessage());
+    el('inpChat').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChatMessage(); });
+
+    initSettings();
+  </script>
+</body>
+</html>
