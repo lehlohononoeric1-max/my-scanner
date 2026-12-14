@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ghost Villain — Auto Bot & Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://unpkg.com/metaapi.cloud-sdk"></script>
+  <style>
+    :root { --pv-pink: #ec4899; --pv-rgb: 236, 72, 153; }
+    body { background-color: #050608; color: #f1f5f9; font-family: 'Inter', system-ui, -apple-system, sans-serif; padding-bottom: 96px; }
+    .mono { font-family: 'Roboto Mono', ui-monospace, monospace; }
+    .pv-text { color: var(--pv-pink); }
+    .pv-bg { background-color: var(--pv-pink); }
+    .pv-border { border-color: rgba(var(--pv-rgb), 0.45); }
+    .pv-glow { box-shadow: 0 0 32px rgba(var(--pv-rgb), 0.16), inset 0 0 24px rgba(var(--pv-rgb), 0.05); }
+    .pv-card { background: #0b0d12; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .pv-glass-nav { background: rgba(14, 16, 22, 0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.09); }
+    @keyframes laserSweep { 0% { top: 4%; opacity: 0.9; } 50% { top: 92%; opacity: 1; } 100% { top: 4%; opacity: 0.9; } }
+    .laser-line { position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--pv-pink), #ffffff, var(--pv-pink), transparent); box-shadow: 0 0 18px 4px rgba(var(--pv-rgb), 0.85); animation: laserSweep 1.6s ease-in-out infinite; }
+    @keyframes gridPulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.55; } }
+    .scan-grid { background-image: linear-gradient(rgba(var(--pv-rgb), 0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--pv-rgb), 0.18) 1px, transparent 1px); background-size: 24px 24px; animation: gridPulse 1.5s infinite; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <div id="toastBox" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-32px)] max-w-sm pv-card pv-border rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5">
+    <span class="w-2.5 h-2.5 rounded-full pv-bg shrink-0"></span>
+    <div><div id="toastTitle" class="text-xs font-bold text-white">Updated</div><div id="toastSub" class="text-[11px] text-slate-300">—</div></div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#050608]/90 backdrop-blur-md border-b border-white/5">
+    <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 17l5-5 4 3 7-8M4 20h16M8 17v-3M12 17v-5M16 17v-7M20 17V9"/></svg>
+        <div>
+          <div class="text-base font-black italic tracking-tight text-white leading-none brand-name-text">Ghost Villain</div>
+          <div class="text-[9px] tracking-[0.2em] text-slate-400 uppercase mt-0.5">AUTO BOT &amp; SCANNER</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openAiModal()" class="px-3 py-1 rounded-full bg-[#12141c] border border-white/10 text-[11px] font-semibold text-white flex items-center gap-1.5"><span class="pv-text">🎙️</span><span>Ask AI</span></button>
+        <button onclick="switchTab('account')" class="w-8 h-8 rounded-full bg-[#12141c] border border-white/10 flex items-center justify-center text-slate-300"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-3 space-y-4">
+
+    <!-- GLOBAL ONE-BUTTON MODE SWITCH: MANUAL SCANNER vs AUTOMATED BOT -->
+    <div class="p-1 rounded-2xl pv-card pv-border grid grid-cols-2 gap-1.5">
+      <button id="btnGlobalManual" onclick="setGlobalMode('manual')" class="py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wide pv-bg text-white transition">
+        📷 Manual Scanner
+      </button>
+      <button id="btnGlobalAuto" onclick="setGlobalMode('auto')" class="py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wide text-slate-400 hover:text-white transition">
+        🤖 Automated Bot
+      </button>
+    </div>
+
+    <!-- TAB 1: HOME -->
+    <section id="tab-home" class="space-y-4">
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b0c10] via-[#07080b] to-[#050608] border border-white/5 p-5 min-h-[235px] flex flex-col justify-between">
+        <img id="heroCustomImg" class="hidden absolute right-0 top-0 h-full w-60 object-cover opacity-80 pointer-events-none" />
+        <svg id="heroDefaultSvg" class="absolute -right-2 top-0 h-full w-60 pointer-events-none" viewBox="0 0 240 260" fill="none">
+          <defs>
+            <linearGradient id="pkCandle" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#db2777" stop-opacity="0.25"/></linearGradient>
+            <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="50%" stop-color="#111827"/><stop offset="100%" stop-color="#030712"/></linearGradient>
+            <radialGradient id="pinkAura" cx="50%" cy="40%" r="50%"><stop offset="0%" stop-color="#ec4899" stop-opacity="0.35"/><stop offset="100%" stop-color="#ec4899" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle cx="155" cy="95" r="95" fill="url(#pinkAura)"/>
+          <line x1="110" y1="70" x2="110" y2="155" stroke="#ec4899" stroke-width="2" opacity="0.65"/><rect x="105" y="90" width="10" height="42" rx="1.5" fill="url(#pkCandle)"/>
+          <line x1="130" y1="48" x2="130" y2="135" stroke="#f472b6" stroke-width="2" opacity="0.8"/><rect x="125" y="65" width="10" height="45" rx="1.5" fill="url(#pkCandle)"/>
+          <line x1="205" y1="30" x2="205" y2="130" stroke="#ec4899" stroke-width="2" opacity="0.85"/><rect x="200" y="45" width="10" height="58" rx="1.5" fill="url(#pkCandle)"/>
+          <line x1="225" y1="15" x2="225" y2="115" stroke="#f472b6" stroke-width="2" opacity="0.95"/><rect x="220" y="25" width="10" height="62" rx="1.5" fill="url(#pkCandle)"/>
+          <path d="M122 255 C122 205, 132 182, 152 175 L165 162 L185 162 L198 175 C218 182, 228 205, 228 255 Z" fill="url(#metalGrad)" stroke="#475569" stroke-width="1"/>
+          <path d="M148 92 C148 64, 162 48, 175 48 C188 48, 202 64, 202 92 L196 135 C192 150, 183 158, 175 158 C167 158, 158 150, 154 135 Z" fill="url(#metalGrad)" stroke="#64748b" stroke-width="1"/>
+          <path d="M156 96 L170 100 L168 105 L155 101 Z" fill="#f472b6"/><path d="M194 96 L180 100 L182 105 L195 101 Z" fill="#f472b6"/>
+        </svg>
+        <div class="relative z-10 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-medium text-slate-200"><span class="pv-text">🛡️</span> Private trading terminal</span>
+            <span id="hdrBrokerBadge" class="text-[10px] mono px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">Broker: Offline</span>
+          </div>
+          <div class="pt-2">
+            <div class="text-[10px] tracking-[0.22em] text-slate-400 uppercase font-semibold">MANUAL SCANNER • AUTO BOT</div>
+            <h1 class="text-3xl font-black italic tracking-tight text-white mt-0.5 brand-name-text">Ghost Villain</h1>
+            <p id="homeModeText" class="text-sm text-slate-300 mt-1 max-w-[215px] leading-snug">Manual Mode: Scan live charts or photos anytime.</p>
+          </div>
+          <div class="pt-1 text-[10px] mono text-slate-400 tracking-wide">XAUUSD • USTEC • US30 • DE30 • GBPJPY • BTC</div>
+        </div>
+      </div>
+
+      <!-- Home Action Card -->
+      <div onclick="switchTab('scan')" class="rounded-2xl pv-border border bg-gradient-to-b from-[#130a12] to-[#08090d] p-5 text-center pv-glow cursor-pointer transition">
+        <h2 id="homeActionTitle" class="text-base font-extrabold tracking-wide text-white uppercase">TAP TO OPEN SCANNER</h2>
+        <p id="homeActionSub" class="text-xs text-slate-400 mt-1">Switch between Manual Scanner and Automated Bot above</p>
+        <button type="button" class="mt-3 w-full py-2.5 rounded-xl bg-[#11131a] border border-white/15 text-white text-xs font-bold">Open Workspace ↗</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="openStrategyModal()" class="text-left rounded-2xl pv-card p-4"><div class="flex items-center gap-2 text-xs font-bold text-white"><span class="pv-text">📈</span><span>ICT + Box Sweeps</span></div><p class="text-[11px] text-slate-400 mt-1">BSL/SSL, FVG, OB &amp; OTE</p></button>
+        <button onclick="switchTab('signals')" class="text-left rounded-2xl pv-card p-4"><div class="flex items-center gap-2 text-xs font-bold text-white"><span class="pv-text">📊</span><span>Signals &amp; Execute</span></div><p class="text-[11px] text-slate-400 mt-1">Auto-matched MT5 symbols</p></button>
+        <button onclick="switchTab('calendar')" class="text-left rounded-2xl pv-card p-4"><div class="flex items-center gap-2 text-xs font-bold text-white"><span class="pv-text">📅</span><span>NFP / FOMC / Killzones</span></div><p class="text-[11px] text-slate-400 mt-1">Live USD news &amp; SAST times</p></button>
+        <button onclick="switchTab('account')" class="text-left rounded-2xl pv-card p-4"><div class="flex items-center gap-2 text-xs font-bold text-white"><span class="pv-text">⚡</span><span>Connect Broker</span></div><p class="text-[11px] text-slate-400 mt-1">MT5 MetaApi SDK Bridge</p></button>
+      </div>
+    </section>
+
+    <!-- TAB 2: SCAN (MANUAL SCANNER OR AUTOMATED BOT PANEL) -->
+    <section id="tab-scan" class="hidden space-y-3.5">
+
+      <!-- === MANUAL SCANNER PANEL === -->
+      <div id="manualWorkspace" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl pv-card">
+          <button id="btnModeLive" onclick="setScanSubMode('live')" class="py-2 rounded-xl text-xs font-bold pv-bg text-white transition">📊 Live In-App Pairs</button>
+          <button id="btnModePhoto" onclick="setScanSubMode('photo')" class="py-2 rounded-xl text-xs font-bold text-slate-400 transition">📷 Upload Screenshot</button>
+        </div>
+
+        <div id="liveSection" class="pv-card pv-border rounded-2xl p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Select Live Pair</label>
+              <select id="livePair" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 text-white font-bold">
+                <option value="XAUUSD">XAUUSD (Gold)</option><option value="USTEC">USTEC (NAS100)</option><option value="US30">US30 (Dow Jones)</option><option value="DE30">DE30 (GER30)</option><option value="GBPJPY">GBPJPY</option><option value="EURUSD">EURUSD</option><option value="GBPUSD">GBPUSD</option><option value="AUDUSD">AUDUSD</option><option value="USDJPY">USDJPY</option><option value="BTCUSD">BTCUSD</option><option value="US500">US500 (S&amp;P 500)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Timeframe</label>
+              <select id="liveTf" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 text-white font-bold">
+                <option value="15m">M15 (15 Min)</option><option value="1h" selected>H1 (1 Hour)</option><option value="4h">H4 (4 Hour)</option><option value="5m">M5 (5 Min)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#06070a]">
+            <div class="flex items-center justify-between px-3 py-1.5 bg-white/5 border-b border-white/5 text-[10px] mono">
+              <span id="liveChartHeader" class="text-white font-bold">XAUUSD • H1 • EMA 50/200</span>
+              <span id="livePriceBadge" class="pv-text font-bold">Loading...</span>
+            </div>
+            <div id="liveChartBox" class="w-full h-[270px]"></div>
+
+            <div id="liveScanOverlay" class="hidden absolute inset-0 z-20 bg-black/65 backdrop-blur-[2px] flex flex-col justify-between p-3 pointer-events-none">
+              <div class="scan-grid absolute inset-0"></div><div class="laser-line"></div>
+              <div class="relative z-10 flex justify-between text-[10px] mono pv-text font-bold"><span>[ SCANNING LIVE FEED ]</span><span class="animate-pulse">● AI LOCKED</span></div>
+              <div class="relative z-10 bg-black/80 border pv-border rounded-xl p-2.5 text-center space-y-1"><div id="liveScanStep" class="text-xs font-bold text-white">Detecting Liquidity...</div><div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div id="liveScanBar" class="h-full pv-bg transition-all duration-300" style="width: 25%"></div></div></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btnRefreshLive" type="button" class="py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-semibold text-slate-200">↻ Refresh</button>
+            <button id="btnAnalyzeLive" type="button" class="col-span-2 py-2.5 rounded-xl pv-bg text-white text-xs font-extrabold uppercase tracking-wider shadow-lg shadow-pink-500/25">⚡ Analyze Live Chart</button>
+          </div>
+          <p id="liveErrBox" class="hidden text-xs text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-xl p-2.5"></p>
+        </div>
+
+        <div id="photoSection" class="hidden pv-card pv-border rounded-2xl p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <input id="inpAssetHint" type="text" placeholder="Asset (Auto-detect)" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 text-white text-xs" />
+            <select id="selTfHint" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 text-white text-xs"><option value="Auto-detect">TF: Auto-detect</option><option value="M5">M5</option><option value="M15">M15</option><option value="H1">H1</option><option value="H4">H4</option><option value="D1">D1</option></select>
+          </div>
+          <div id="dropZone1" class="relative overflow-hidden border-2 border-dashed border-white/15 hover:border-pink-500/60 rounded-xl p-3 text-center cursor-pointer bg-[#06070a]">
+            <input id="fileInput1" type="file" accept="image/*" class="hidden" />
+            <div id="dropPlaceholder1" class="py-4"><div class="text-xs font-bold pv-text uppercase">1. Entry Chart (Required)</div><p class="text-[11px] text-slate-300 mt-0.5">Tap to upload MT5 or TradingView screenshot</p></div>
+            <div id="previewContainer1" class="hidden space-y-1.5"><div class="flex justify-between text-[11px]"><span class="pv-text font-semibold">Entry Chart ✓</span><button id="btnClearImg1" type="button" class="text-rose-400">Remove</button></div><img id="previewFull1" class="w-full max-h-48 object-contain rounded-lg bg-black" /></div>
+            <div id="photoScanOverlay" class="hidden absolute inset-0 z-20 bg-black/65 backdrop-blur-[2px] flex flex-col justify-between p-3 pointer-events-none"><div class="scan-grid absolute inset-0"></div><div class="laser-line"></div><div class="relative z-10 flex justify-between text-[10px] mono pv-text font-bold"><span>[ SCANNING IMAGE ]</span><span class="animate-pulse">● VISION AI</span></div><div class="relative z-10 bg-black/80 border pv-border rounded-xl p-2.5 text-center space-y-1"><div id="photoScanStep" class="text-xs font-bold text-white">Reading Candlesticks...</div><div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div id="photoScanBar" class="h-full pv-bg transition-all duration-300" style="width: 25%"></div></div></div></div>
+          </div>
+          <div id="dropZone2" class="border-2 border-dashed border-white/15 hover:border-pink-500/60 rounded-xl p-3 text-center cursor-pointer bg-[#06070a]"><input id="fileInput2" type="file" accept="image/*" class="hidden" /><div id="dropPlaceholder2" class="py-2"><div class="text-[11px] font-bold text-slate-200 uppercase">2. Higher Timeframe Bias (Optional • H4 / D1)</div></div><div id="previewContainer2" class="hidden space-y-1.5"><div class="flex justify-between text-[11px]"><span class="pv-text font-semibold">HTF Chart ✓</span><button id="btnClearImg2" type="button" class="text-rose-400">Remove</button></div><img id="previewFull2" class="w-full max-h-36 object-contain rounded-lg bg-black" /></div></div>
+          <button id="btnScan" disabled class="w-full py-3 rounded-xl font-extrabold text-sm pv-bg disabled:opacity-40 text-white uppercase tracking-wider"><span id="scanBtnText">Analyze Photo</span></button>
+          <p id="errorBox" class="hidden text-xs text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-xl p-3"></p>
+        </div>
+      </div>
+
+      <!-- === AUTOMATED BOT PANEL === -->
+      <div id="autoWorkspace" class="hidden pv-card pv-border rounded-2xl p-4 space-y-3 pv-glow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-white uppercase">🤖 Automated Trading Bot</h2>
+            <p class="text-[11px] text-slate-400">Auto-places 0.01 trades in MT5 while open</p>
+          </div>
+          <span id="autoBotPill" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-white/10">STOPPED</span>
+        </div>
+
+        <div class="bg-[#06070a] border border-white/10 rounded-xl p-3 space-y-2 text-xs">
+          <div class="text-[11px] font-bold text-slate-300">Auto-Trade Watchlist:</div>
+          <div class="grid grid-cols-3 gap-2 text-[11px]">
+            <label class="flex items-center gap-1.5"><input type="checkbox" class="auto-pair accent-pink-500" value="XAUUSD" checked /> XAUUSD</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" class="auto-pair accent-pink-500" value="USTEC" checked /> USTEC</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" class="auto-pair accent-pink-500" value="US30" /> US30</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" class="auto-pair accent-pink-500" value="GBPJPY" /> GBPJPY</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" class="auto-pair accent-pink-500" value="EURUSD" /> EURUSD</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" class="auto-pair accent-pink-500" value="BTCUSD" /> BTCUSD</label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div><label class="block text-[10px] text-slate-400 mb-1">Timeframe</label><select id="autoTf" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-2 py-2 text-white"><option value="15m">M15</option><option value="1h" selected>H1</option></select></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Min Win %</label><input id="autoMinProb" type="number" value="72" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-2 py-2 mono text-white text-center" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Max Trades</label><input id="autoMaxTrades" type="number" value="1" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-2 py-2 mono text-white text-center" /></div>
+        </div>
+
+        <label class="flex items-center justify-between bg-[#06070a] border border-white/10 rounded-xl p-2.5 text-[11px] cursor-pointer">
+          <span class="text-slate-200">Skip trade if SL risk exceeds my R limit</span>
+          <input id="chkAutoRiskGuard" type="checkbox" checked class="accent-pink-500 scale-110" />
+        </label>
+
+        <button id="btnToggleAutoBot" class="w-full py-3 rounded-xl pv-bg text-white text-xs font-extrabold uppercase tracking-wider shadow-lg shadow-pink-500/25">
+          ▶ START AUTOMATED BOT
+        </button>
+
+        <div id="autoBotLog" class="rounded-xl bg-[#06070a] border border-white/10 p-3 text-[11px] mono text-slate-300 max-h-48 overflow-y-auto space-y-1">
+          <div>Bot idle. Connect MT5 under Account first, then press START.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SIGNALS -->
+    <section id="tab-signals" class="hidden space-y-4">
+      <div class="pv-card pv-border rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div><div id="badgePairTf" class="text-base font-extrabold mono text-white">WAITING FOR SCAN</div><div id="lblTimeframesUsed" class="text-[10px] text-slate-400 mono">ICT + Consolidation Box Analysis</div></div>
+          <div class="flex items-center gap-2"><span id="badgeSignal" class="px-3.5 py-1 rounded-full text-xs font-extrabold tracking-wide bg-slate-800 text-slate-300 border border-white/10">WAIT</span><button onclick="speakCurrentSignal()" class="px-2.5 py-1 rounded-full text-[11px] font-bold pv-bg text-white">🔊</button></div>
+        </div>
+
+        <div><div class="flex justify-between text-[10px] uppercase font-bold mb-1"><span class="text-slate-400">Win Probability</span><span id="lblProbPct" class="mono pv-text">0%</span></div><div class="w-full h-2 rounded-full bg-white/10 overflow-hidden"><div id="barProb" class="h-full pv-bg transition-all duration-500" style="width: 0%"></div></div></div>
+        <p id="lblSummary" class="text-xs text-slate-200 leading-relaxed">Scan a live pair or screenshot to generate your ICT trade card.</p>
+
+        <div class="space-y-2.5 text-xs">
+          <div class="bg-[#06070a] border border-white/10 rounded-xl p-3"><div class="text-[10px] font-bold uppercase tracking-wider pv-text mb-1.5">Trend &amp; Structure</div><ul id="listTrend" class="space-y-1 text-slate-300 text-[11px]"><li>—</li></ul></div>
+          <div class="bg-[#06070a] border border-white/10 rounded-xl p-3"><div class="text-[10px] font-bold uppercase tracking-wider pv-text mb-1.5">Key Zones</div><ul id="listZones" class="space-y-1 text-slate-300 text-[11px]"><li>—</li></ul></div>
+          <div class="bg-[#06070a] border border-white/10 rounded-xl p-3"><div class="text-[10px] font-bold uppercase tracking-wider pv-text mb-1.5">Entry Trigger</div><ul id="listTriggers" class="space-y-1 text-slate-300 text-[11px]"><li>—</li></ul></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+          <div class="bg-[#06070a] border border-white/10 rounded-xl p-2.5"><div class="text-[10px] text-slate-400 uppercase">Entry</div><input id="outEntry" type="number" step="any" placeholder="—" class="w-full bg-transparent text-white mono font-bold text-sm focus:outline-none" /></div>
+          <div class="bg-rose-950/30 border border-rose-500/40 rounded-xl p-2.5"><div class="text-[10px] text-rose-400 uppercase">Stop Loss</div><input id="outSL" type="number" step="any" placeholder="—" class="w-full bg-transparent text-rose-300 mono font-bold text-sm focus:outline-none" /></div>
+          <div class="bg-emerald-950/30 border border-emerald-500/40 rounded-xl p-2.5"><div class="text-[10px] text-emerald-400 uppercase">Take Profit</div><input id="outTP" type="number" step="any" placeholder="—" class="w-full bg-transparent text-emerald-300 mono font-bold text-sm focus:outline-none" /></div>
+          <div class="bg-[#06070a] border border-white/10 rounded-xl p-2.5"><div class="text-[10px] text-slate-400 uppercase">R:R</div><div id="outRR" class="mono font-bold text-sm pv-text mt-0.5">—</div></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-[11px]">
+          <div class="bg-white/5 rounded-xl p-2 border border-white/10 text-center"><span class="text-slate-400 block">BE Lock (1:1.5)</span><span id="outTP1Be" class="mono font-bold text-emerald-300">—</span></div>
+          <div class="bg-white/5 rounded-xl p-2 border border-white/10 text-center"><span class="text-slate-400 block">OTE / Box</span><span id="outOte" class="mono font-bold text-white">—</span></div>
+          <div class="bg-white/5 rounded-xl p-2 border border-white/10 text-center"><span class="text-slate-400 block">0.01 Risk</span><span id="outRiskZar" class="mono font-bold text-rose-300">—</span></div>
+        </div>
+
+        <!-- Auto-matched Broker Symbol Execute -->
+        <div class="pt-2 border-t border-white/10 space-y-2">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-400 shrink-0">MT5 Symbol:</span>
+            <input id="inpExecSymbol" type="text" list="brokerSymbolsList" value="XAUUSDm" class="flex-1 bg-[#06070a] border border-white/10 rounded-lg px-2.5 py-1.5 mono text-white font-semibold" />
+            <datalist id="brokerSymbolsList"></datalist>
+            <input id="inpExecLot" type="number" step="0.01" value="0.01" class="w-16 bg-[#06070a] border border-white/10 rounded-lg px-2 py-1.5 mono text-white text-center" />
+          </div>
+          <div id="lblSymbolMatchNote" class="hidden text-[10px] mono"></div>
+          <button id="btnExecMt5" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs font-bold">⚡ Execute Trade on Connected Broker</button>
+        </div>
+
+        <div id="smallAcctBanner" class="hidden p-3 rounded-xl border text-xs"></div>
+        <button onclick="askAboutLastScan()" class="w-full py-2 rounded-xl bg-white/5 border border-white/15 text-xs font-semibold pv-text">🎙️ Discuss This Setup With AI →</button>
+      </div>
+
+      <div id="historySection" class="pv-card rounded-2xl p-4 space-y-2">
+        <div class="flex justify-between items-center"><h3 class="text-xs font-bold uppercase text-white">Recent Setups</h3><button id="btnClearHistory" class="text-[11px] text-slate-400">Clear</button></div>
+        <div id="historyList" class="space-y-1.5 text-xs text-slate-400">No scans yet.</div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CALENDAR -->
+    <section id="tab-calendar" class="hidden space-y-4">
+      <div class="pv-card rounded-2xl p-4 space-y-3">
+        <div class="flex justify-between items-center"><h2 class="text-sm font-bold text-white">ICT Killzones &amp; NFP / FOMC</h2><span id="lblSastClock" class="mono text-xs font-bold pv-text">--:-- SAST</span></div>
+        <div id="lblSessionAdvice" class="text-xs font-semibold text-white bg-[#06070a] p-2.5 rounded-xl border border-white/10">—</div>
+        <div class="space-y-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-[#06070a] flex justify-between"><span>London Killzone</span><span class="mono pv-text">09:00 – 12:00 SAST</span></div>
+          <div class="p-2.5 rounded-xl bg-[#06070a] flex justify-between"><span>NFP / CPI / NY Open</span><span class="mono text-rose-300">15:30 / 16:30 SAST*</span></div>
+          <div class="p-2.5 rounded-xl bg-[#06070a] border border-pink-500/30 flex justify-between"><span class="font-semibold text-white">ICT Silver Bullet</span><span class="mono pv-text font-bold">17:00 – 18:00 SAST*</span></div>
+          <div class="p-2.5 rounded-xl bg-[#06070a] flex justify-between"><span>FOMC Rate Decision</span><span class="mono text-rose-300">21:00 SAST*</span></div>
+        </div>
+        <div class="space-y-2 pt-1"><div class="flex justify-between items-center"><span class="text-xs font-bold text-white">Upcoming High-Impact News</span><button onclick="loadUpcomingNews()" class="text-[11px] pv-text">↻ Refresh</button></div><div id="upcomingNewsList" class="space-y-1.5 text-xs text-slate-300">Loading...</div></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ACCOUNT -->
+    <section id="tab-account" class="hidden space-y-4">
+      <div class="pv-card pv-border rounded-2xl p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between"><h2 class="text-sm font-bold text-white">1. Connect Your Broker (MetaApi SDK)</h2><span id="mt5ConnBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">● OFFLINE</span></div>
+        <select id="mt5BrokerPreset" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 text-white font-semibold"><option value="exness">Exness (MT5)</option><option value="weltrade">Weltrade (SyntX / MT5)</option><option value="hfm">HFM / HF Markets</option><option value="xm">XM Global</option><option value="deriv">Deriv (MT5)</option><option value="custom">Custom Broker</option></select>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="mt5Login" type="text" inputmode="numeric" placeholder="MT5 Login" class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          <input id="mt5Lot" type="number" step="0.01" value="0.01" class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white text-center font-bold" />
+        </div>
+        <input id="inpMetaAccountId" type="text" placeholder="MetaApi Account ID (from app.metaapi.cloud)" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+        <input id="inpMetaToken" type="password" placeholder="MetaApi Token" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+        <button id="btnConnectMt5" class="w-full py-2.5 rounded-xl pv-bg text-white font-extrabold uppercase tracking-wider">CONNECT TO MT5</button>
+        <div id="mt5ConnectedBox" class="hidden rounded-xl bg-[#06070a] border border-emerald-500/35 p-3 space-y-2">
+          <div id="mt5LiveNotice" class="text-[11px] text-emerald-300 font-semibold">Connected!</div>
+          <div id="mt5MetricsGrid" class="hidden grid grid-cols-3 gap-2 text-center">
+            <div class="pv-card rounded-lg p-2"><div class="text-[10px] text-slate-400">Balance</div><div id="mt5Bal" class="mono font-bold text-white">—</div></div>
+            <div class="pv-card rounded-lg p-2"><div class="text-[10px] text-slate-400">Equity</div><div id="mt5Eq" class="mono font-bold pv-text">—</div></div>
+            <div class="pv-card rounded-lg p-2"><div class="text-[10px] text-slate-400">Free</div><div id="mt5Free" class="mono font-bold text-white">—</div></div>
+          </div>
+          <div class="flex gap-2"><button id="btnViewAccInfo" class="flex-1 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-200 font-semibold">Sync Balance</button><button id="btnMt5Logout" class="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 font-semibold">Logout</button></div>
+        </div>
+      </div>
+
+      <div class="pv-card rounded-2xl p-4 space-y-3 text-xs">
+        <div class="flex justify-between items-center"><h2 class="text-sm font-bold text-white">2. AI Vision &amp; Mentor Key</h2><button id="btnFetchModels" type="button" class="text-[11px] pv-text font-semibold">Fetch Models</button></div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="selProvider" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 text-white"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option></select>
+          <input id="inpModel" type="text" value="gemini-3.8-flash" list="modelSuggestions" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 mono text-white" />
+          <datalist id="modelSuggestions"><option value="gemini-3.8-flash"></option><option value="gemini-3.5-flash-lite"></option><option value="gemini-3.7-flash"></option><option value="gemini-3.6-flash"></option></datalist>
+        </div>
+        <input id="inpApiKey" type="password" placeholder="Paste Gemini API Key (AIza...)..." class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+        <button id="btnTestApi" type="button" class="w-full py-2 rounded-xl pv-bg text-white font-bold text-xs">Test API Key Connection</button>
+        <div id="lblApiTestStatus" class="hidden text-[11px] p-2 rounded-lg bg-[#06070a] border border-white/10"></div>
+      </div>
+
+      <div class="pv-card rounded-2xl p-4 space-y-3 text-xs">
+        <h2 class="text-sm font-bold text-white">3. Appearance &amp; Risk Guard</h2>
+        <div class="flex items-center justify-between bg-[#06070a] border border-white/10 rounded-xl px-3 py-2"><span class="text-slate-300">Brand Name</span><input id="inpBrandName" type="text" value="Ghost Villain" class="bg-transparent text-right text-white font-bold focus:outline-none" /></div>
+        <div class="flex items-center justify-between bg-[#06070a] border border-white/10 rounded-xl px-3 py-2"><span class="text-slate-300">Accent Color</span><input id="inpCustomColor" type="color" value="#ec4899" class="w-10 h-7 bg-transparent border-0 cursor-pointer" /></div>
+        <div class="flex items-center justify-between bg-[#06070a] border border-white/10 rounded-xl px-3 py-2"><span class="text-slate-300">Custom Hero Robot Photo</span><label class="px-2.5 py-1 rounded-lg pv-bg text-white font-semibold cursor-pointer">Upload<input id="inpHeroUpload" type="file" accept="image/*" class="hidden" /></label></div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="selAcctType" class="bg-[#06070a] border border-white/10 rounded-xl px-2 py-2 text-white"><option value="cent">Cent (USC)</option><option value="standard">Standard USD</option></select>
+          <input id="inpBalanceZar" type="number" step="any" value="300" placeholder="ZAR Balance" class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          <input id="inpMaxRiskPct" type="number" step="0.5" value="5" placeholder="Max Risk %" class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          <input id="inpDollarPerUnit" type="number" step="any" value="1" placeholder="$ / 1.0 Move" class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+        </div>
+        <div class="flex items-center justify-between"><span class="text-slate-300">Voice Readout</span><button id="btnToggleVoiceAcc" onclick="toggleVoice()" class="px-3 py-1 rounded-lg bg-white/10 text-white font-semibold">🔊 ON</button></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="strategyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pv-card pv-border rounded-2xl max-w-sm w-full p-4 space-y-2.5 text-xs">
+      <div class="flex justify-between items-center"><h3 class="text-sm font-bold text-white">ICT + Consolidation Box Rules</h3><button onclick="el('strategyModal').classList.add('hidden')" class="text-slate-400">✕</button></div>
+      <div class="space-y-1.5 text-slate-300 leading-relaxed">
+        <p>• <strong class="pv-text">Market Structure:</strong> BOS, CHoCH / MSS &amp; EMA 50/200 bias.</p>
+        <p>• <strong class="pv-text">Range Sweeps:</strong> Consolidation Box High/Low sweeps snapping back inside.</p>
+        <p>• <strong class="pv-text">PD Arrays:</strong> FVG / IFVG, Order Blocks, Breaker Blocks, &amp; OTE (`61.8%–78.6%`).</p>
+        <p>• <strong class="pv-text">Exits:</strong> Lock Breakeven at `1:1.5`; target opposing BSL/SSL or Prior Box edge!</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pv-card pv-border rounded-2xl max-w-md w-full p-4 flex flex-col h-[78vh]">
+      <div class="flex justify-between items-center pb-2 border-b border-white/10"><div><h3 class="text-sm font-bold text-white">Ghost Villain AI Mentor</h3><p class="text-[10px] text-slate-400">Ask about NFP, FOMC, CPI, Charts, Entries, SL or TP</p></div><div class="flex gap-2"><button onclick="stopSpeaking()" class="text-[10px] px-2 py-1 rounded bg-white/10 text-slate-300">Mute</button><button onclick="el('aiModal').classList.add('hidden')" class="text-slate-400 text-sm">✕</button></div></div>
+      <div id="chatMessages" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs"><div class="p-3 rounded-xl bg-white/5 border border-white/10 text-slate-200"><strong class="pv-text block mb-1">Ghost Villain AI</strong>Ask me anything — NFP, FOMC, CPI, Gold, NAS100, V75, entries, SLs, TPs, or your last scanned chart! Tap 🎤 or type below.</div></div>
+      <div class="flex gap-1.5 overflow-x-auto pb-2 text-[10px] shrink-0"><button onclick="sendQuickChat('When is the next NFP, FOMC, or CPI and how should I trade it safely?')" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/15 text-slate-200 whitespace-nowrap">NFP / FOMC Plan</button><button onclick="sendQuickChat('Explain my last scanned trade: Entry, SL, TP, and risk.')" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/15 text-slate-200 whitespace-nowrap">Explain Last Scan</button></div>
+      <div class="flex gap-2 pt-1 items-center"><button id="btnMic" type="button" class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">🎤</button><input id="inpChat" type="text" placeholder="Ask about NFP, FOMC, charts, SL/TP..." class="flex-1 bg-[#06070a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" /><button id="btnSendChat" class="px-3.5 py-2 rounded-xl pv-bg text-white text-xs font-bold">Send</button></div>
+      <div id="micStatus" class="hidden text-[10px] pv-text pt-1 text-center font-semibold">Listening...</div>
+    </div>
+  </div>
+
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-40 pv-glass-nav rounded-2xl px-2 py-1.5 shadow-2xl">
+    <div class="grid grid-cols-5 gap-1">
+      <button id="nav-home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl pv-text bg-pink-500/15"><svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg><span class="text-[10px] font-semibold">Home</span></button>
+      <button id="nav-scan" onclick="switchTab('scan')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400"><svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2"/></svg><span id="navScanLabel" class="text-[10px] font-semibold">Scan</span></button>
+      <button id="nav-signals" onclick="switchTab('signals')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400"><svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg><span class="text-[10px] font-semibold">Signals</span></button>
+      <button id="nav-calendar" onclick="switchTab('calendar')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400"><svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg><span class="text-[10px] font-semibold">Calendar</span></button>
+      <button id="nav-account" onclick="switchTab('account')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400"><svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg><span class="text-[10px] font-semibold">Account</span></button>
+    </div>
+  </nav>
+
+  <script>
+    const ICT_SYSTEM_PROMPT = `You are an institutional ICT + SMC Chart Scanner matching HFX AI Scanner style:
+1. MARKET STRUCTURE: HH/HL or LH/LL, BOS, MSS/CHoCH, 50/200 EMA slope, and Premium (>50%) vs Discount (<50%).
+2. ICT PD ARRAYS & LIQUIDITY: BSL/SSL, EQH/EQL, PDH/PDL, FVG/IFVG, Order Blocks, Breaker Blocks, and OTE (61.8%–78.6% Fib).
+3. CONSOLIDATION BOXES & RANGE SWEEPS: Identify Consolidation Ranges & snapbacks above Range High / below Range Low targeting the opposing Range edge & prior broken Consolidation Box.
+4. REALISTIC ENTRY, SL & TP: Give exact Entry, SL outside swept wick/OB, and realistic opposing liquidity TP.`;
+
+    const JSON_SCHEMA = `Return ONLY valid JSON (no markdown fences):
+{
+  "symbol": "EXACT symbol name",
+  "timeframe": "string (e.g. H1, M15, M5, H4)",
+  "timeframes_analyzed": "string",
+  "signal": "BUY" | "SELL" | "WAIT",
+  "win_probability": number (0 to 100),
+  "summary": "2-3 sentence summary",
+  "trend_and_structure": ["bullet 1", "bullet 2"],
+  "key_zones": ["bullet 1", "bullet 2"],
+  "entry_triggers": ["✓ trigger 1", "✓ trigger 2", "✓ trigger 3"],
+  "ote_zone": "string",
+  "entry_price": number | null,
+  "stop_loss": number | null,
+  "take_profit": number | null
+}`;
+
+    const SYMBOL_ALIASES = {
+      NAS100: ['USTECm', 'USTEC', 'NAS100m', 'NAS100', 'US100m', 'US100', 'USTECc', 'NDX'],
+      USTEC:  ['USTECm', 'USTEC', 'NAS100m', 'NAS100', 'US100m', 'US100', 'USTECc'],
+      US30:   ['US30m', 'US30', 'DJ30m', 'US30Cash', 'US30c'],
+      GER30:  ['DE30m', 'DE30', 'GER40m', 'GER40', 'GER30m', 'GER30', 'DE40m'],
+      DE30:   ['DE30m', 'DE30', 'GER40m', 'GER40', 'GER30m', 'GER30', 'DE40m'],
+      XAUUSD: ['XAUUSDm', 'XAUUSDc', 'XAUUSD', 'GOLDm', 'GOLD'],
+      BTCUSD: ['BTCUSDm', 'BTCUSD', 'BTCUSDc'],
+      GBPJPY: ['GBPJPYm', 'GBPJPYc', 'GBPJPY'],
+      EURUSD: ['EURUSDm', 'EURUSDc', 'EURUSD'],
+      GBPUSD: ['GBPUSDm', 'GBPUSDc', 'GBPUSD'],
+      AUDUSD: ['AUDUSDm', 'AUDUSDc', 'AUDUSD'],
+      USDJPY: ['USDJPYm', 'USDJPYc', 'USDJPY']
+    };
+
+    const FEED_ALIASES = {
+      USTEC: ['USTEC', 'US100', 'NAS100', 'NDX'],
+      DE30:  ['DE30', 'GER40', 'GER30', 'DAX'],
+      US30:  ['US30', 'DJ30', 'DJI']
+    };
+
+    const el = (id) => document.getElementById(id);
+    let imgs = { 1: null, 2: null };
+    let globalMode = 'manual', currentSignalDir = "WAIT";
+    let voiceEnabled = localStorage.getItem('pv_voice') !== '0';
+    let lastScanData = JSON.parse(localStorage.getItem('pv_ict_scan') || 'null');
+    let chatHistory = [], fetchedGeminiModels = JSON.parse(localStorage.getItem('bp_gemini_models') || '[]');
+    let recognition = null, isListening = false;
+    let lwChart = null, candleSeries = null, ema50Series = null, ema200Series = null, liveBarsCache = [], priceLines = [];
+    let metaRpcConn = null, brokerSymbols = [], upcomingNewsCache = [], autoBotTimer = null;
+
+    // ==================== GLOBAL MANUAL / AUTOMATED SWITCH ====================
+    function setGlobalMode(mode) {
+      globalMode = mode;
+      const isAuto = mode === 'auto';
+      el('btnGlobalManual').className = !isAuto ? 'py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wide pv-bg text-white transition' : 'py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wide text-slate-400 transition';
+      el('btnGlobalAuto').className   =  isAuto ? 'py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wide pv-bg text-white transition' : 'py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wide text-slate-400 transition';
+
+      el('manualWorkspace').classList.toggle('hidden', isAuto);
+      el('autoWorkspace').classList.toggle('hidden', !isAuto);
+      el('navScanLabel').textContent = isAuto ? 'Auto Bot' : 'Scan';
+      el('homeModeText').textContent = isAuto ? 'Automated Mode: Bot watches markets and trades MT5 automatically.' : 'Manual Mode: Scan live charts or photos anytime.';
+      el('homeActionTitle').textContent = isAuto ? 'TAP TO OPEN AUTO BOT' : 'TAP TO OPEN SCANNER';
+      showToast(isAuto ? 'Automated Mode' : 'Manual Mode', isAuto ? 'Bot workspace ready' : 'Chart scanner ready');
+      if (!isAuto && !el('tab-scan').classList.contains('hidden') && lwChart) {
+        setTimeout(() => lwChart.applyOptions({ width: el('liveChartBox').clientWidth }), 50);
+      }
+    }
+
+    // ==================== SMART BROKER SYMBOL RESOLVER ====================
+    function resolveBrokerSymbol(rawSym) {
+      const clean = (rawSym || 'XAUUSD').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      if (!brokerSymbols.length) {
+        const suffix = el('mt5BrokerPreset').value === 'exness' ? 'm' : '';
+        return { symbol: (clean === 'NAS100' ? 'USTEC' : clean === 'GER30' ? 'DE30' : clean) + suffix, verified: false };
+      }
+      const candidates = SYMBOL_ALIASES[clean] || [clean + 'm', clean + 'c', clean];
+      for (const c of candidates) {
+        const exact = brokerSymbols.find(s => s.toUpperCase() === c.toUpperCase());
+        if (exact) return { symbol: exact, verified: true };
+      }
+      const partial = brokerSymbols.find(s => s.toUpperCase().startsWith(clean));
+      if (partial) return { symbol: partial, verified: true };
+      return { symbol: clean, verified: false };
+    }
+
+    // ==================== SAST CLOCK & VOICE ====================
+    function updateSastClock() {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Johannesburg', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+      const getP = (t) => parts.find(p => p.type === t)?.value || '';
+      const day = getP('weekday'), hh = parseInt(getP('hour'), 10), mm = parseInt(getP('minute'), 10), mins = hh * 60 + mm;
+      el('lblSastClock').textContent = `${day} ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} SAST`;
+      if (day === 'Sat' || day === 'Sun') el('lblSessionAdvice').textContent = '🟢 Weekend — Synthetics & BTCUSD Active 24/7';
+      else if (mins >= 540 && mins <= 720) el('lblSessionAdvice').textContent = '🟢 London Killzone (09:00–12:00 SAST)';
+      else if (mins >= 1020 && mins <= 1080) el('lblSessionAdvice').textContent = '🟢 ICT Silver Bullet (17:00–18:00 SAST)';
+      else if (mins >= 930 && mins <= 1110) el('lblSessionAdvice').textContent = '🟢 NY AM Killzone (15:30–18:30 SAST)';
+      else el('lblSessionAdvice').textContent = '🟡 Off-Killzone — Wait for 09:00 or 15:30 SAST';
+    }
+    setInterval(updateSastClock, 15000);
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled; localStorage.setItem('pv_voice', voiceEnabled ? '1' : '0');
+      el('btnToggleVoiceAcc').textContent = voiceEnabled ? '🔊 ON' : '🔇 OFF';
+      if (!voiceEnabled) stopSpeaking(); else speakText('Voice ready.');
+    }
+    function stopSpeaking() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+    function speakText(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+      try { window.speechSynthesis.cancel(); setTimeout(() => { window.speechSynthesis.speak(new SpeechSynthesisUtterance(text.replace(/[*_`#✓]/g, ''))); }, 60); } catch (e) {}
+    }
+    function speakCurrentSignal() {
+      if (!lastScanData) return speakText('No scan yet.');
+      const prev = voiceEnabled; voiceEnabled = true;
+      speakText(`${lastScanData.symbol} on ${lastScanData.timeframe}. Signal ${lastScanData.signal}, probability ${lastScanData.win_probability} percent. Entry ${lastScanData.entry_price || 'wait'}. Stop loss ${lastScanData.stop_loss || 'none'}. Take profit ${lastScanData.take_profit || 'none'}. ${lastScanData.summary}`);
+      voiceEnabled = prev;
+    }
+
+    function setupMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      el('btnMic').addEventListener('click', () => {
+        if (!SR) return alert('Use Chrome for mic, or type below.');
+        if (isListening && recognition) { recognition.stop(); return; }
+        stopSpeaking(); recognition = new SR(); recognition.lang = 'en-US';
+        recognition.onstart = () => { isListening = true; el('micStatus').classList.remove('hidden'); el('btnMic').classList.add('pv-bg', 'text-white'); };
+        recognition.onresult = (e) => { const t = e.results?.[0]?.[0]?.transcript; if (t) sendChatMessage(t); };
+        recognition.onerror = () => { isListening = false; el('micStatus').classList.add('hidden'); el('btnMic').classList.remove('pv-bg', 'text-white'); };
+        recognition.onend = () => { isListening = false; el('micStatus').classList.add('hidden'); el('btnMic').classList.remove('pv-bg', 'text-white'); };
+        recognition.start();
+      });
+    }
+    setupMic();
+
+    function showToast(title, sub) {
+      el('toastTitle').textContent = title; el('toastSub').textContent = sub; el('toastBox').classList.remove('hidden');
+      clearTimeout(window._tT); window._tT = setTimeout(() => el('toastBox').classList.add('hidden'), 2500);
+    }
+    function hexToRgb(hex) { const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex); return m ? `${parseInt(m[1],16)}, ${parseInt(m[2],16)}, ${parseInt(m[3],16)}` : '236, 72, 153'; }
+    function setThemeColor(hex) {
+      document.documentElement.style.setProperty('--pv-pink', hex);
+      document.documentElement.style.setProperty('--pv-rgb', hexToRgb(hex));
+      el('inpCustomColor').value = hex; localStorage.setItem('pv_hex', hex);
+    }
+    el('inpCustomColor').addEventListener('input', (e) => setThemeColor(e.target.value));
+
+    function switchTab(name) {
+      ['home', 'scan', 'signals', 'calendar', 'account'].forEach(t => {
+        el(`tab-${t}`).classList.toggle('hidden', t !== name);
+        const btn = el(`nav-${t}`);
+        if (t === name) { btn.classList.add('pv-text', 'bg-pink-500/15'); btn.classList.remove('text-slate-400'); }
+        else { btn.classList.remove('pv-text', 'bg-pink-500/15'); btn.classList.add('text-slate-400'); }
+      });
+      if (name === 'scan' && globalMode === 'manual') {
+        setTimeout(() => {
+          if (!lwChart) initLiveChart();
+          if (lwChart) lwChart.applyOptions({ width: el('liveChartBox').clientWidth });
+          if (!liveBarsCache.length) loadLiveChart();
+        }, 60);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setScanSubMode(m) {
+      el('liveSection').classList.toggle('hidden', m !== 'live');
+      el('photoSection').classList.toggle('hidden', m !== 'photo');
+      el('btnModeLive').className = m === 'live' ? 'py-2 rounded-xl text-xs font-bold pv-bg text-white transition' : 'py-2 rounded-xl text-xs font-bold text-slate-400 transition';
+      el('btnModePhoto').className = m === 'photo' ? 'py-2 rounded-xl text-xs font-bold pv-bg text-white transition' : 'py-2 rounded-xl text-xs font-bold text-slate-400 transition';
+      if (m === 'live' && lwChart) setTimeout(() => lwChart.applyOptions({ width: el('liveChartBox').clientWidth }), 40);
+    }
+
+    // ==================== LIVE OHLC FETCHER WITH FALLBACKS ====================
+    async function fetchOhlcBars(sym, tf, limit = 160) {
+      const candidates = FEED_ALIASES[sym] || [sym];
+      for (const c of candidates) {
+        try {
+          const res = await fetch(`https://biquote.io/api/${encodeURIComponent(c)}/ohlc?interval=${encodeURIComponent(tf)}&limit=${limit}`);
+          if (res.ok) {
+            const data = await res.json();
+            const map = new Map();
+            for (const b of (data.bars || [])) {
+              const t = Math.floor(Date.parse(b.openTime) / 1000);
+              if (!isNaN(t)) map.set(t, { time: t, open: Number(b.open), high: Number(b.high), low: Number(b.low), close: Number(b.close) });
+            }
+            const arr = Array.from(map.values()).sort((a, b) => a.time - b.time);
+            if (arr.length) return arr;
+          }
+        } catch (e) {}
+      }
+      // Fallback to Binance public API for BTCUSD
+      if (sym === 'BTCUSD') {
+        const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${encodeURIComponent(tf)}&limit=${limit}`);
+        if (r.ok) {
+          const k = await r.json();
+          return k.map(x => ({ time: Math.floor(x[0] / 1000), open: Number(x[1]), high: Number(x[2]), low: Number(x[3]), close: Number(x[4]) }));
+        }
+      }
+      throw new Error(`Live feed unavailable for ${sym} right now. Use Upload Screenshot tab.`);
+    }
+
+    function calcEmaSeries(bars, period) {
+      const k = 2 / (period + 1);
+      let ema = bars[0].close;
+      return bars.map((b, i) => { ema = i === 0 ? b.close : b.close * k + ema * (1 - k); return { time: b.time, value: ema }; });
+    }
+
+    function initLiveChart() {
+      if (lwChart || typeof LightweightCharts === 'undefined') return;
+      lwChart = LightweightCharts.createChart(el('liveChartBox'), {
+        width: el('liveChartBox').clientWidth || 340, height: 270,
+        layout: { background: { color: '#06070a' }, textColor: '#94a3b8' },
+        grid: { vertLines: { color: 'rgba(255,255,255,0.04)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
+        timeScale: { timeVisible: true, secondsVisible: false, borderColor: 'rgba(255,255,255,0.1)' },
+        rightPriceScale: { borderColor: 'rgba(255,255,255,0.1)' }
+      });
+      candleSeries = lwChart.addCandlestickSeries({ upColor: '#10b981', downColor: '#f43f5e', borderUpColor: '#10b981', borderDownColor: '#f43f5e', wickUpColor: '#10b981', wickDownColor: '#f43f5e' });
+      ema50Series = lwChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false });
+      ema200Series = lwChart.addLineSeries({ color: '#ec4899', lineWidth: 1.5, priceLineVisible: false });
+    }
+
+    async function loadLiveChart() {
+      const sym = el('livePair').value, tf = el('liveTf').value;
+      el('liveErrBox').classList.add('hidden');
+      el('liveChartHeader').textContent = `${sym} • ${tf.toUpperCase()} • EMA 50/200`;
+      el('livePriceBadge').textContent = 'Loading...';
+      try {
+        liveBarsCache = await fetchOhlcBars(sym, tf, 160);
+        if (!lwChart) initLiveChart();
+        candleSeries.setData(liveBarsCache);
+        ema50Series.setData(calcEmaSeries(liveBarsCache, 50));
+        ema200Series.setData(calcEmaSeries(liveBarsCache, 200));
+        lwChart.timeScale().fitContent();
+        el('livePriceBadge').textContent = liveBarsCache[liveBarsCache.length - 1].close;
+      } catch (e) { liveBarsCache = []; el('livePriceBadge').textContent = 'Offline'; el('liveErrBox').textContent = e.message; el('liveErrBox').classList.remove('hidden'); }
+    }
+
+    function drawSignalLinesOnChart(entry, sl, tp) {
+      if (!candleSeries) return;
+      priceLines.forEach(l => candleSeries.removePriceLine(l)); priceLines = [];
+      if (entry) priceLines.push(candleSeries.createPriceLine({ price: Number(entry), color: '#ffffff', lineWidth: 1, lineStyle: 2, title: 'ENTRY' }));
+      if (sl) priceLines.push(candleSeries.createPriceLine({ price: Number(sl), color: '#f43f5e', lineWidth: 2, lineStyle: 0, title: 'SL' }));
+      if (tp) priceLines.push(candleSeries.createPriceLine({ price: Number(tp), color: '#10b981', lineWidth: 2, lineStyle: 0, title: 'TP' }));
+    }
+
+    el('livePair').addEventListener('change', loadLiveChart);
+    el('liveTf').addEventListener('change', loadLiveChart);
+    el('btnRefreshLive').addEventListener('click', loadLiveChart);
+
+    function startScanAnim(type) {
+      const ov = el(type === 'live' ? 'liveScanOverlay' : 'photoScanOverlay'), st = el(type === 'live' ? 'liveScanStep' : 'photoScanStep'), bar = el(type === 'live' ? 'liveScanBar' : 'photoScanBar');
+      const steps = [[20, '1/4 Reading Market Structure...'], [48, '2/4 Detecting Liquidity Sweeps & Boxes...'], [75, '3/4 Mapping FVG, OBs & OTE...'], [94, '4/4 Locking Entry, SL & TP...']];
+      ov.classList.remove('hidden'); let i = 0; st.textContent = steps[0][1]; bar.style.width = steps[0][0] + '%';
+      return setInterval(() => { i = Math.min(i + 1, steps.length - 1); st.textContent = steps[i][1]; bar.style.width = steps[i][0] + '%'; }, 1100);
+    }
+
+    async function analyzeSymbolWithAi(sym, tf, bars, chartBase64 = null) {
+      const key = el('inpApiKey').value.trim(), model = el('inpModel').value.trim();
+      const htf = (tf === '5m' || tf === '15m') ? '1h' : '4h';
+      let htfSummary = '';
+      try { const hb = await fetchOhlcBars(sym, htf, 40); htfSummary = `HTF (${htf}) last 12 bars: ${hb.slice(-12).map(b => `[O:${b.open},H:${b.high},L:${b.low},C:${b.close}]`).join(' ')}`; } catch (e) {}
+      const recentBars = bars.slice(-30).map(b => `[O:${b.open},H:${b.high},L:${b.low},C:${b.close}]`).join(' ');
+      const promptText = `Analyze LIVE ${sym} on ${tf} (with ${htf} HTF). Exact latest 30 ${tf} bars: ${recentBars}. ${htfSummary}. Current price: ${bars[bars.length - 1].close}. Output strict JSON.`;
+      const parts = [{ text: promptText }];
+      if (chartBase64) parts.push({ inline_data: { mime_type: 'image/png', data: chartBase64 } });
+      const rawText = await callGemini(model, key, `${ICT_SYSTEM_PROMPT}\n\n${JSON_SCHEMA}`, [{ role: 'user', parts }], true);
+      const match = rawText.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error('Invalid AI JSON response.');
+      return JSON.parse(match[0]);
+    }
+
+    el('btnAnalyzeLive').addEventListener('click', async () => {
+      const key = el('inpApiKey').value.trim();
+      if (!key) return alert('Add your Gemini API Key in Account tab first.');
+      if (!liveBarsCache.length) await loadLiveChart();
+      if (!liveBarsCache.length) return;
+      el('liveErrBox').classList.add('hidden');
+      const timer = startScanAnim('live');
+      try {
+        let shot = null;
+        try { shot = lwChart.takeScreenshot().toDataURL('image/png').split(',')[1]; } catch (e) {}
+        const parsed = await analyzeSymbolWithAi(el('livePair').value, el('liveTf').value, liveBarsCache, shot);
+        drawSignalLinesOnChart(parsed.entry_price, parsed.stop_loss, parsed.take_profit);
+        renderResult(parsed, true);
+      } catch (e) { el('liveErrBox').textContent = 'Analysis failed: ' + e.message; el('liveErrBox').classList.remove('hidden'); }
+      finally { clearInterval(timer); el('liveScanOverlay').classList.add('hidden'); }
+    });
+
+    // ==================== AUTOMATED TRADING BOT LOOP ====================
+    function addAutoLog(msg) {
+      const t = new Date().toLocaleTimeString();
+      el('autoBotLog').innerHTML = `<div><span class="pv-text">[${t}]</span> ${msg}</div>` + el('autoBotLog').innerHTML;
+    }
+
+    async function runAutoBotCycle() {
+      const key = el('inpApiKey').value.trim();
+      if (!key) { addAutoLog('Error: Add Gemini API Key in Account tab.'); return; }
+      const pairs = Array.from(document.querySelectorAll('.auto-pair:checked')).map(c => c.value);
+      if (!pairs.length) { addAutoLog('Select at least 1 pair.'); return; }
+      const tf = el('autoTf').value, minProb = Number(el('autoMinProb').value || 72), maxTrades = Number(el('autoMaxTrades').value || 1);
+
+      if (metaRpcConn) {
+        try {
+          const openPos = await metaRpcConn.getPositions();
+          if (Array.isArray(openPos) && openPos.length >= maxTrades) {
+            addAutoLog(`Holding ${openPos.length}/${maxTrades} open trade(s). Skipping new entries.`);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      for (const sym of pairs) {
+        try {
+          addAutoLog(`Scanning ${sym} (${tf})...`);
+          const bars = await fetchOhlcBars(sym, tf, 80);
+          const parsed = await analyzeSymbolWithAi(sym, tf, bars, null);
+          const sig = (parsed.signal || 'WAIT').toUpperCase();
+          const prob = Number(parsed.win_probability || 0);
+          addAutoLog(`${sym}: ${sig} (${prob}%) | E:${parsed.entry_price || '-'} SL:${parsed.stop_loss || '-'}`);
+
+          if ((sig === 'BUY' || sig === 'SELL') && prob >= minProb && parsed.stop_loss) {
+            renderResult(parsed, false);
+            if (!metaRpcConn) {
+              addAutoLog(`Signal found for ${sym}, but MT5 is not connected!`);
+              continue;
+            }
+            const resolved = resolveBrokerSymbol(sym);
+            if (!resolved.verified && brokerSymbols.length) {
+              addAutoLog(`Skipped ${sym}: Not offered on your broker account.`);
+              continue;
+            }
+            const vol = parseFloat(el('mt5Lot').value) || 0.01;
+            const res = sig === 'BUY'
+              ? await metaRpcConn.createMarketBuyOrder(resolved.symbol, vol, parsed.stop_loss, parsed.take_profit || undefined, { comment: 'GhostAuto' })
+              : await metaRpcConn.createMarketSellOrder(resolved.symbol, vol, parsed.stop_loss, parsed.take_profit || undefined, { comment: 'GhostAuto' });
+            addAutoLog(`🔥 EXECUTED ${sig} ${vol} ${resolved.symbol} (${res.stringCode || 'OK'})`);
+            speakText(`Automated ${sig} executed on ${resolved.symbol}`);
+            await syncMt5Account();
+            break; // Respect max 1 trade per cycle
+          }
+        } catch (err) {
+          addAutoLog(`${sym} error: ${err.message}`);
+        }
+      }
+    }
+
+    el('btnToggleAutoBot').addEventListener('click', () => {
+      if (autoBotTimer) {
+        clearInterval(autoBotTimer); autoBotTimer = null;
+        el('autoBotPill').textContent = 'STOPPED'; el('autoBotPill').className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-white/10';
+        el('btnToggleAutoBot').textContent = '▶ START AUTOMATED BOT';
+        addAutoLog('Automated Bot stopped.');
+      } else {
+        if (!metaRpcConn) addAutoLog('Warning: MT5 not connected yet (connect in Account tab for real trades).');
+        el('autoBotPill').textContent = 'RUNNING'; el('autoBotPill').className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 animate-pulse';
+        el('btnToggleAutoBot').textContent = '■ STOP AUTOMATED BOT';
+        runAutoBotCycle();
+        autoBotTimer = setInterval(runAutoBotCycle, 60000);
+      }
+    });
+
+    // ==================== UPLOAD PHOTO SCAN ====================
+    function setupSlot(n) {
+      const drop = el(`dropZone${n}`), inp = el(`fileInput${n}`), clr = el(`btnClearImg${n}`);
+      drop.addEventListener('click', (e) => { if (e.target.id !== `btnClearImg${n}`) inp.click(); });
+      inp.addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => { imgs[n] = ev.target.result.split(',')[1]; el(`previewFull${n}`).src = ev.target.result; el(`dropPlaceholder${n}`).classList.add('hidden'); el(`previewContainer${n}`).classList.remove('hidden'); el('btnScan').disabled = !imgs[1]; el('errorBox').classList.add('hidden'); };
+        r.readAsDataURL(f);
+      });
+      clr.addEventListener('click', (e) => { e.stopPropagation(); imgs[n] = null; inp.value = ''; el(`dropPlaceholder${n}`).classList.remove('hidden'); el(`previewContainer${n}`).classList.add('hidden'); el('btnScan').disabled = !imgs[1]; });
+    }
+    setupSlot(1); setupSlot(2);
+
+    el('btnScan').addEventListener('click', async () => {
+      const key = el('inpApiKey').value.trim(), model = el('inpModel').value.trim();
+      if (!key) { el('errorBox').textContent = 'Add your Gemini API Key in Account tab first.'; el('errorBox').classList.remove('hidden'); return; }
+      el('errorBox').classList.add('hidden'); el('btnScan').disabled = true;
+      const timer = startScanAnim('photo');
+      try {
+        const parts = [{ text: `Analyze ${imgs[2] ? 'these 2 timeframes' : 'this chart'} using ICT + Consolidation Box Sweeps. Asset hint: ${el('inpAssetHint').value || 'Auto-detect'}, TF hint: ${el('selTfHint').value}. Output strict JSON.` }, { inline_data: { mime_type: "image/png", data: imgs[1] } }];
+        if (imgs[2]) parts.push({ inline_data: { mime_type: "image/png", data: imgs[2] } });
+        const rawText = await callGemini(model, key, `${ICT_SYSTEM_PROMPT}\n\n${JSON_SCHEMA}`, [{ role: "user", parts }], true);
+        const match = rawText.match(/\{[\s\S]*\}/);
+        if (!match) throw new Error('Invalid AI response.');
+        renderResult(JSON.parse(match[0]), true);
+      } catch (err) { el('errorBox').textContent = 'Scan failed: ' + err.message; el('errorBox').classList.remove('hidden'); }
+      finally { clearInterval(timer); el('photoScanOverlay').classList.add('hidden'); el('btnScan').disabled = !imgs[1]; }
+    });
+
+    // ==================== RENDER SIGNALS ====================
+    function renderResult(raw, shouldSpeak = true) {
+      lastScanData = raw; localStorage.setItem('pv_ict_scan', JSON.stringify(raw));
+      const sig = (raw.signal || "WAIT").toUpperCase();
+      currentSignalDir = sig;
+
+      const resolved = resolveBrokerSymbol(raw.symbol);
+      el('inpExecSymbol').value = resolved.symbol;
+      const note = el('lblSymbolMatchNote');
+      note.classList.remove('hidden');
+      if (brokerSymbols.length) {
+        note.className = resolved.verified ? 'text-[10px] mono text-emerald-300' : 'text-[10px] mono text-amber-300';
+        note.textContent = resolved.verified ? `✓ Matched broker symbol: ${resolved.symbol}` : `⚠ "${raw.symbol}" not found on this MT5 account — pick from list above`;
+      } else note.classList.add('hidden');
+
+      el('badgePairTf').textContent = `${raw.symbol || 'CHART'} — ${raw.timeframe || 'TF'}`;
+      el('lblTimeframesUsed').textContent = raw.timeframes_analyzed || raw.timeframe || 'ICT Analysis';
+      const b = el('badgeSignal');
+      b.className = "px-3.5 py-1 rounded-full text-xs font-extrabold tracking-wide border ";
+      if (sig === "BUY") { b.className += "bg-emerald-500/20 text-emerald-300 border-emerald-500/50"; b.textContent = "BUY"; }
+      else if (sig === "SELL") { b.className += "bg-rose-500/20 text-rose-300 border-rose-500/50"; b.textContent = "SELL"; }
+      else { b.className += "bg-amber-500/20 text-amber-300 border-amber-500/50"; b.textContent = "WAIT"; }
+
+      const prob = Math.max(0, Math.min(100, Number(raw.win_probability || 0)));
+      el('lblProbPct').textContent = `${prob}%`; el('barProb').style.width = `${prob}%`;
+      el('lblSummary').textContent = raw.summary || '—';
+      el('listTrend').innerHTML = (raw.trend_and_structure || ['—']).map(x => `<li>• ${x}</li>`).join('');
+      el('listZones').innerHTML = (raw.key_zones || ['—']).map(x => `<li>• ${x}</li>`).join('');
+      el('listTriggers').innerHTML = (raw.entry_triggers || ['—']).map(x => `<li class="text-emerald-300">${x}</li>`).join('');
+      el('outEntry').value = raw.entry_price ?? ''; el('outSL').value = raw.stop_loss ?? ''; el('outTP').value = raw.take_profit ?? ''; el('outOte').textContent = raw.ote_zone || '—';
+      recalculateRR();
+
+      if (shouldSpeak) {
+        const hist = JSON.parse(localStorage.getItem('pv_ict_history') || '[]');
+        hist.unshift({ time: new Date().toLocaleTimeString(), symbol: raw.symbol, tf: raw.timeframe, signal: sig, prob, entry: raw.entry_price });
+        localStorage.setItem('pv_ict_history', JSON.stringify(hist.slice(0, 15)));
+        renderHistory(); switchTab('signals'); speakCurrentSignal();
+      }
+    }
+
+    function recalculateRR() {
+      const e = parseFloat(el('outEntry').value), s = parseFloat(el('outSL').value), t = parseFloat(el('outTP').value);
+      if (isNaN(e) || isNaN(s) || e === s) { ['outRR', 'outTP1Be', 'outRiskZar'].forEach(id => el(id).textContent = '—'); el('smallAcctBanner').classList.add('hidden'); return; }
+      const dist = Math.abs(e - s), isBuy = currentSignalDir === "BUY" || (currentSignalDir !== "SELL" && s < e), dir = isBuy ? 1 : -1;
+      const dec = Math.max(2, Math.min(5, ((e.toString().split('.')[1] || '').length) || 2));
+      el('outTP1Be').textContent = (e + dir * dist * 1.5).toFixed(dec);
+      el('outRR').textContent = !isNaN(t) ? `1:${(Math.abs(t - e) / dist).toFixed(2)}` : '—';
+      const dpu = parseFloat(el('inpDollarPerUnit').value) || 1, isCent = el('selAcctType').value === 'cent';
+      const riskZar = dist * dpu * (isCent ? 0.01 : 1) * 17.5;
+      el('outRiskZar').textContent = `R${riskZar.toFixed(2)}`;
+      const bal = parseFloat(el('inpBalanceZar').value) || 300, maxZar = (bal * (parseFloat(el('inpMaxRiskPct').value) || 5)) / 100;
+      const sb = el('smallAcctBanner'); sb.classList.remove('hidden');
+      sb.className = riskZar > maxZar ? "p-3 rounded-xl border text-xs bg-rose-950/60 border-rose-500/50 text-rose-200" : "p-3 rounded-xl border text-xs bg-emerald-950/40 border-emerald-500/40 text-emerald-200";
+      sb.innerHTML = riskZar > maxZar ? `<strong>RISK NOTE:</strong> 0.01 lot risks <strong>R${riskZar.toFixed(2)}</strong> (above R${maxZar.toFixed(2)} limit).` : `<strong>RISK OK:</strong> 0.01 lot risks <strong>R${riskZar.toFixed(2)}</strong>. Lock Breakeven at 1:1.5!`;
+    }
+    ['outEntry', 'outSL', 'outTP'].forEach(id => el(id).addEventListener('input', recalculateRR));
+
+    function renderHistory() {
+      const hist = JSON.parse(localStorage.getItem('pv_ict_history') || '[]');
+      el('historyList').innerHTML = hist.length ? hist.map(h => `<div class="flex justify-between p-2 rounded-xl bg-[#06070a] border border-white/10"><div><span class="mono font-bold ${h.signal==='BUY'?'text-emerald-400':h.signal==='SELL'?'text-rose-400':'text-amber-300'}">${h.signal}</span> <span class="text-white ml-1">${h.symbol} (${h.tf})</span></div><div class="mono text-slate-400">${h.prob}% • ${h.entry || 'Wait'}</div></div>`).join('') : '<div class="text-slate-500">No scans yet.</div>';
+    }
+    el('btnClearHistory').addEventListener('click', () => { localStorage.removeItem('pv_ict_history'); renderHistory(); });
+
+    // ==================== METAAPI SDK BROKER CONNECT + AUTO SYMBOL LIST ====================
+    el('btnConnectMt5').addEventListener('click', async () => {
+      const login = el('mt5Login').value.trim(), accId = el('inpMetaAccountId').value.trim().replace(/\s+/g, ''), token = el('inpMetaToken').value.trim().replace(/\s+/g, '');
+      if (!token) return alert('Paste your MetaApi Token from app.metaapi.cloud first.');
+      if (typeof MetaApi === 'undefined') return alert('MetaApi SDK failed to load. Check internet & refresh Chrome.');
+      el('btnConnectMt5').textContent = 'CONNECTING SDK...';
+      try {
+        const Sdk = MetaApi.default || MetaApi, api = new Sdk(token);
+        let account = accId ? await api.metatraderAccountApi.getAccount(accId) : (await api.metatraderAccountApi.getAccountsWithInfiniteScrollPagination()).find(a => String(a.login) === String(login));
+        if (!account) throw new Error(`Account ${login} not found. Add it on app.metaapi.cloud and paste Account ID.`);
+        el('inpMetaAccountId').value = account.id; saveAllSettings();
+        if (account.state !== 'DEPLOYED') await account.deploy();
+        await account.waitConnected();
+        metaRpcConn = account.getRPCConnection();
+        await metaRpcConn.connect();
+        await metaRpcConn.waitSynchronized();
+
+        // Load exact broker symbol list so "Unknown symbol" never happens!
+        try {
+          brokerSymbols = (await metaRpcConn.getSymbols()) || [];
+          el('brokerSymbolsList').innerHTML = brokerSymbols.map(s => `<option value="${s}"></option>`).join('');
+        } catch (e) {}
+
+        el('mt5ConnBadge').textContent = '● CONNECTED'; el('mt5ConnBadge').className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        el('hdrBrokerBadge').textContent = `${account.server || 'MT5'} ✓`;
+        el('mt5ConnectedBox').classList.remove('hidden');
+        el('mt5LiveNotice').textContent = `Connected to ${account.server} (${account.login}) • ${brokerSymbols.length} symbols loaded ✓`;
+        showToast('MT5 Connected', `${brokerSymbols.length} broker symbols synced`);
+        await syncMt5Account();
+      } catch (e) { alert('MT5 Connect Error: ' + (e.message || e)); }
+      finally { el('btnConnectMt5').textContent = 'CONNECT TO MT5'; }
+    });
+
+    async function syncMt5Account() {
+      if (!metaRpcConn) return;
+      try {
+        const acc = await metaRpcConn.getAccountInformation();
+        el('mt5MetricsGrid').classList.remove('hidden');
+        el('mt5Bal').textContent = `$${Number(acc.balance).toFixed(2)}`; el('mt5Eq').textContent = `$${Number(acc.equity).toFixed(2)}`; el('mt5Free').textContent = `$${Number(acc.freeMargin).toFixed(2)}`;
+      } catch (e) { el('mt5LiveNotice').textContent = 'Sync error: ' + e.message; }
+    }
+    el('btnViewAccInfo').addEventListener('click', syncMt5Account);
+    el('btnMt5Logout').addEventListener('click', () => {
+      metaRpcConn = null; brokerSymbols = [];
+      el('mt5ConnBadge').textContent = '● OFFLINE'; el('mt5ConnBadge').className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+      el('hdrBrokerBadge').textContent = 'Broker: Offline'; el('mt5ConnectedBox').classList.add('hidden');
+    });
+
+    el('btnExecMt5').addEventListener('click', async () => {
+      if (!metaRpcConn) return alert('Connect your broker under Account first.');
+      const sym = el('inpExecSymbol').value.trim(), vol = parseFloat(el('inpExecLot').value) || 0.01;
+      const sl = parseFloat(el('outSL').value), tp = parseFloat(el('outTP').value);
+      if (currentSignalDir === 'WAIT' || isNaN(sl)) return alert('Need BUY/SELL signal and Stop Loss first.');
+      if (brokerSymbols.length && !brokerSymbols.includes(sym)) {
+        return alert(`"${sym}" is not on this MT5 account. Tap the MT5 Symbol box and pick an exact symbol from your broker list (e.g. XAUUSDm, USTECm, US30m).`);
+      }
+      if (!confirm(`Execute ${currentSignalDir} ${vol} ${sym}?\nSL: ${sl}\nTP: ${tp || 'None'}`)) return;
+      try {
+        el('btnExecMt5').textContent = 'Sending order...';
+        const res = currentSignalDir === 'BUY'
+          ? await metaRpcConn.createMarketBuyOrder(sym, vol, sl, isNaN(tp) ? undefined : tp, { comment: 'GhostVillain' })
+          : await metaRpcConn.createMarketSellOrder(sym, vol, sl, isNaN(tp) ? undefined : tp, { comment: 'GhostVillain' });
+        showToast('Trade Executed', `${currentSignalDir} ${sym} (${res.stringCode || 'OK'})`);
+        await syncMt5Account();
+      } catch (e) { alert('Trade Error: ' + (e.message || e)); }
+      finally { el('btnExecMt5').textContent = '⚡ Execute Trade on Connected Broker'; }
+    });
+
+    async function loadUpcomingNews() {
+      try {
+        const r = await fetch('https://biquote.io/api/calendar/upcoming?importance=high&limit=10');
+        if (!r.ok) throw new Error();
+        const data = await r.json();
+        upcomingNewsCache = (Array.isArray(data) ? data : (data.events || data.items || [])).slice(0, 8);
+        el('upcomingNewsList').innerHTML = upcomingNewsCache.length ? upcomingNewsCache.map(ev => `<div class="p-2.5 rounded-xl bg-[#06070a] border border-white/10 flex justify-between gap-2"><div><span class="pv-text font-bold">${ev.currency || ev.country || 'USD'}</span> <span class="text-white">${ev.title || ev.name || 'Event'}</span></div><span class="mono text-[10px] text-slate-400 shrink-0">${String(ev.time || ev.date || '').slice(0,16).replace('T',' ')}</span></div>`).join('') : '<div class="text-slate-400">No high-impact events listed.</div>';
+      } catch (e) { el('upcomingNewsList').innerHTML = '<div class="text-slate-400">Use Ask AI anytime for NFP, CPI &amp; FOMC guidance!</div>'; }
+    }
+
+    async function callGemini(primaryModel, key, sysPrompt, contents, jsonMode = true) {
+      const candidates = [...new Set(['gemini-3.5-flash-lite', 'gemini-3.7-flash', primaryModel, 'gemini-3.6-flash', 'gemini-3.8-flash', ...fetchedGeminiModels.filter(m => m.includes('flash'))].filter(Boolean))];
+      let lastErr = null;
+      for (const m of candidates.slice(0, 6)) {
+        const cfg = { temperature: 0.2, maxOutputTokens: 2048 }; if (jsonMode) cfg.responseMimeType = "application/json";
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents, generationConfig: cfg })
+        });
+        const data = await res.json();
+        if (!data.error) return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        lastErr = data.error.message || "API Error";
+        if (!/high demand|overloaded|quota|rate|429|503|not found|not supported/i.test(lastErr)) throw new Error(lastErr);
+      }
+      throw new Error(lastErr || "Servers busy.");
+    }
+
+    el('btnTestApi').addEventListener('click', async () => {
+      const key = el('inpApiKey').value.trim(), box = el('lblApiTestStatus');
+      if (!key) return alert('Paste Gemini API Key first.');
+      box.classList.remove('hidden'); box.textContent = 'Testing...';
+      try {
+        const txt = await callGemini(el('inpModel').value.trim(), key, 'Reply OK.', [{ role: 'user', parts: [{ text: 'OK' }] }], false);
+        box.className = 'text-[11px] p-2 rounded-lg bg-emerald-950/50 border border-emerald-500/40 text-emerald-300';
+        box.textContent = `✅ Connected! ("${txt.trim().slice(0,20)}")`;
+      } catch (e) { box.className = 'text-[11px] p-2 rounded-lg bg-rose-950/50 border border-rose-500/40 text-rose-300'; box.textContent = `❌ ${e.message}`; }
+    });
+
+    el('btnFetchModels').addEventListener('click', async () => {
+      const key = el('inpApiKey').value.trim(); if (!key) return alert('Enter API key first.');
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        const d = await r.json(); if (d.error) throw new Error(d.error.message);
+        fetchedGeminiModels = (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''));
+        localStorage.setItem('bp_gemini_models', JSON.stringify(fetchedGeminiModels));
+        el('modelSuggestions').innerHTML = fetchedGeminiModels.map(m => `<option value="${m}"></option>`).join('');
+        showToast('Models Loaded', `${fetchedGeminiModels.length} ready`);
+      } catch (e) { alert(e.message); }
+    });
+
+    function openStrategyModal() { el('strategyModal').classList.remove('hidden'); }
+    function openAiModal() { el('aiModal').classList.remove('hidden'); }
+    function askAboutLastScan() { openAiModal(); sendChatMessage('Explain my last scan: Entry, SL, TP, and key ICT levels.'); }
+    function sendQuickChat(t) { sendChatMessage(t); }
+
+    function appendChat(role, text) {
+      const box = el('chatMessages'), div = document.createElement('div');
+      div.className = role === 'user' ? "ml-8 p-3 rounded-2xl pv-bg text-white leading-relaxed" : "mr-4 p-3 rounded-2xl bg-white/5 border border-white/10 text-slate-200 leading-relaxed whitespace-pre-line";
+      div.innerHTML = role === 'user' ? text : `<strong class="pv-text block mb-1">Ghost Villain AI</strong>${text}`;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChatMessage(q) {
+      const text = (q || el('inpChat').value).trim(); if (!text) return;
+      const key = el('inpApiKey').value.trim(); if (!key) return alert('Add API key in Account tab first.');
+      el('inpChat').value = ''; appendChat('user', text);
+      chatHistory.push({ role: 'user', parts: [{ text }] });
+      const ctx = lastScanData ? `LAST SCAN: ${JSON.stringify(lastScanData)}` : 'No chart scanned yet.';
+      const newsCtx = upcomingNewsCache.length ? `UPCOMING CALENDAR EVENTS: ${JSON.stringify(upcomingNewsCache)}` : '';
+      const sys = `You are Ghost Villain AI, an expert institutional trading & macro mentor. Answer ANY question clearly—including NFP, FOMC, CPI, Gold, NAS100, Forex, Synthetics, and risk management. Keep answers concise (3-6 sentences) so they sound natural spoken aloud. Time: ${el('lblSastClock').textContent}. ${ctx} ${newsCtx}`;
+      try {
+        const reply = await callGemini(el('inpModel').value.trim(), key, sys, chatHistory.slice(-8), false);
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendChat('model', reply); speakText(reply);
+      } catch (e) { appendChat('model', 'Error: ' + e.message); }
+    }
+    el('btnSendChat').addEventListener('click', () => sendChatMessage());
+    el('inpChat').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChatMessage(); });
+
+    el('inpHeroUpload').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => { localStorage.setItem('pv_hero_img', ev.target.result); el('heroCustomImg').src = ev.target.result; el('heroCustomImg').classList.remove('hidden'); el('heroDefaultSvg').classList.add('hidden'); showToast('Hero Updated', 'Saved'); };
+      r.readAsDataURL(f);
+    });
+
+    function saveAllSettings() {
+      localStorage.setItem('pv_brand', el('inpBrandName').value);
+      document.querySelectorAll('.brand-name-text').forEach(n => n.textContent = el('inpBrandName').value || 'Ghost Villain');
+      localStorage.setItem('bp_provider', el('selProvider').value); localStorage.setItem('bp_model', el('inpModel').value);
+      localStorage.setItem('bp_apikey', el('inpApiKey').value); localStorage.setItem('bp_acct_type', el('selAcctType').value);
+      localStorage.setItem('bp_bal_zar', el('inpBalanceZar').value); localStorage.setItem('bp_risk_pct', el('inpMaxRiskPct').value);
+      localStorage.setItem('bp_dpu', el('inpDollarPerUnit').value); localStorage.setItem('bp_brk_preset', el('mt5BrokerPreset').value);
+      localStorage.setItem('bp_mt5_login', el('mt5Login').value); localStorage.setItem('bp_mt5_lot', el('mt5Lot').value);
+      localStorage.setItem('bp_meta_accid', el('inpMetaAccountId').value); localStorage.setItem('bp_meta_token', el('inpMetaToken').value);
+      recalculateRR();
+    }
+
+    function initSettings() {
+      setThemeColor(localStorage.getItem('pv_hex') || '#ec4899');
+      el('btnToggleVoiceAcc').textContent = voiceEnabled ? '🔊 ON' : '🔇 OFF';
+      el('inpBrandName').value = localStorage.getItem('pv_brand') || 'Ghost Villain';
+      document.querySelectorAll('.brand-name-text').forEach(n => n.textContent = el('inpBrandName').value);
+      const heroImg = localStorage.getItem('pv_hero_img');
+      if (heroImg) { el('heroCustomImg').src = heroImg; el('heroCustomImg').classList.remove('hidden'); el('heroDefaultSvg').classList.add('hidden'); }
+      el('selProvider').value = localStorage.getItem('bp_provider') || 'gemini';
+      el('inpModel').value = localStorage.getItem('bp_model') || 'gemini-3.8-flash';
+      el('inpApiKey').value = localStorage.getItem('bp_apikey') || '';
+      el('selAcctType').value = localStorage.getItem('bp_acct_type') || 'cent';
+      el('inpBalanceZar').value = localStorage.getItem('bp_bal_zar') || '300';
+      el('inpMaxRiskPct').value = localStorage.getItem('bp_risk_pct') || '5';
+      el('inpDollarPerUnit').value = localStorage.getItem('bp_dpu') || '1';
+      el('mt5BrokerPreset').value = localStorage.getItem('bp_brk_preset') || 'exness';
+      el('mt5Login').value = localStorage.getItem('bp_mt5_login') || '';
+      el('mt5Lot').value = localStorage.getItem('bp_mt5_lot') || '0.01';
+      el('inpMetaAccountId').value = localStorage.getItem('bp_meta_accid') || '';
+      el('inpMetaToken').value = localStorage.getItem('bp_meta_token') || '';
+      updateSastClock(); renderHistory(); loadUpcomingNews();
+      if (lastScanData) renderResult(lastScanData, false);
+    }
+
+    ['inpBrandName', 'selProvider', 'inpModel', 'inpApiKey', 'selAcctType', 'inpBalanceZar', 'inpMaxRiskPct', 'inpDollarPerUnit', 'mt5BrokerPreset', 'mt5Login', 'mt5Lot', 'inpMetaAccountId', 'inpMetaToken'].forEach(id => {
+      el(id).addEventListener('input', saveAllSettings);
+    });
+
+    initSettings();
+  </script>
+</body>
+</html>
