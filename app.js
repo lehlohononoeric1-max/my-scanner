@@ -1,30 +1,34 @@
+window.onerror = function (msg, src, line) {
+  const b = document.getElementById('errBanner');
+  const file = (src || 'page').split('/').pop().split('?')[0];
+  if (b) {
+    b.textContent = `${file} (line ${line}): ${msg}`;
+    b.classList.remove('hidden');
+  }
+};
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then((regs) => {
-    regs.forEach((r) => r.unregister());
-  });
+  navigator.serviceWorker.getRegistrations().then((r) => r.forEach((x) => x.unregister()));
 }
 if ('caches' in window) {
-  caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+  caches.keys().then((k) => k.forEach((x) => caches.delete(x)));
 }
 (function loadBots() {
   const s1 = document.createElement('script');
-  s1.src = './endgame.js?v=9';
-  s1.onerror = () => alert('Missing file: endgame.js');
+  s1.src = './endgame.js?v=10';
   s1.onload = function () {
-    const s2 = document.createElement('script');
-    s2.src = './villain.js?v=9';
-    s2.onerror = function () {
-      const s3 = document.createElement('script');
-      s3.src = './villian.js?v=9';
-      s3.onerror = function () {
-        const s4 = document.createElement('script');
-        s4.src = './Villain.js?v=9';
-        s4.onerror = () => alert('Still missing! Please screenshot your GitHub file list.');
-        document.body.appendChild(s4);
+    const tryLoad = (names, idx) => {
+      if (idx >= names.length) { alert('villain.js / villian.js missing on GitHub!'); return; }
+      const s = document.createElement('script');
+      s.src = `./${names[idx]}?v=10`;
+      s.onerror = () => tryLoad(names, idx + 1);
+      s.onload = () => {
+        if (typeof switchTab !== 'function') {
+          alert(`${names[idx]} loaded, but was cut off / has an error inside it!`);
+        }
       };
-      document.body.appendChild(s3);
+      document.body.appendChild(s);
     };
-    document.body.appendChild(s2);
+    tryLoad(['villain.js', 'villian.js', 'Villain.js'], 0);
   };
   document.body.appendChild(s1);
 })();
