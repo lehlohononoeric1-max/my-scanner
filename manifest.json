@@ -1,0 +1,9 @@
+{
+  "name": "EndGame V2.0 & Villain Pro",
+  "short_name": "EndGame V2",
+  "start_url": "/my-scanner/",
+  "scope": "/my-scanner/",
+  "display": "standalone",
+  "background_color": "#050507",
+  "theme_color": "#10b981"
+}
