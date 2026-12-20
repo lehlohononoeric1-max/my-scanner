@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d0e" />
+  <title>EndGame V2.0 — Eric</title>
+  <style>
+    :root { --bg:#0b0d0e; --card:#131618; --border:#23282b; --green:#22c55e; --red:#ef4444; --gold:#eab308; --text:#f3f4f6; --muted:#9ca3af; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:80px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; padding:12px 15px; background:#101315; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; }
+    .brand { font-weight:800; font-size:18px; }
+    .brand span { color:var(--green); }
+    .badge-vip { background:var(--gold); color:#000; font-weight:800; font-size:11px; padding:4px 10px; border-radius:999px; }
+    .container { padding:12px; max-width:580px; margin:auto; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:13px; margin-bottom:12px; }
+    .title-gold { color:var(--gold); font-weight:800; font-size:17px; margin:0 0 4px; }
+    .sub { color:var(--muted); font-size:12px; margin:0 0 8px; }
+    .pill { display:inline-block; padding:2px 7px; border-radius:6px; font-size:10px; font-weight:800; }
+    .pill-real { background:rgba(34,197,94,0.18); color:var(--green); }
+    .pill-demo { background:rgba(234,179,8,0.18); color:var(--gold); }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    label { display:block; font-size:11px; color:var(--muted); margin-bottom:3px; }
+    input, select { width:100%; background:#0b0d0e; border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:8px; font-size:13px; }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+    .chip { padding:6px 9px; border-radius:8px; font-size:11px; font-weight:700; border:1px solid var(--border); background:#0b0d0e; color:var(--muted); cursor:pointer; }
+    .chip.active { background:rgba(34,197,94,0.2); border-color:var(--green); color:var(--green); }
+    .btn { width:100%; padding:11px; border:none; border-radius:10px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; }
+    .btn-sm { width:auto; padding:6px 10px; font-size:11px; margin:0; }
+    .btn-green { background:var(--green); color:#000; }
+    .btn-gold { background:var(--gold); color:#000; }
+    .btn-red { background:var(--red); color:#fff; }
+    .btn-dark { background:#1f2428; color:#fff; border:1px solid var(--border); }
+    .btn-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px; }
+    canvas { width:100%; height:205px; background:#07090a; border-radius:10px; border:1px solid var(--border); display:block; }
+    .smc-row { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-top:8px; }
+    .smc-box { background:#0b0d0e; border:1px solid var(--border); border-radius:8px; padding:6px 2px; text-align:center; font-size:10px; }
+    .smc-box strong { display:block; color:var(--green); font-size:11px; margin-bottom:2px; }
+    .acc-item { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#0b0d0e; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; font-size:12px; }
+    .feed { max-height:220px; overflow-y:auto; }
+    .msg { padding:8px 10px; border-left:3px solid var(--gold); background:#0b0d0e; border-radius:6px; margin-bottom:6px; font-size:12px; line-height:1.4; }
+    .msg.TRADE { border-left-color:var(--green); }
+    .msg.WARN { border-left-color:var(--red); }
+    .overlay { position:fixed; inset:0; background:rgba(7,9,10,0.97); z-index:50; display:flex; align-items:center; justify-content:center; padding:18px; overflow-y:auto; }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="loginOverlay" class="overlay">
+    <div class="card" style="width:100%; max-width:350px; text-align:center;">
+      <div class="brand" style="font-size:25px; margin-bottom:4px;">1Trade<span>FX</span></div>
+      <h2 class="title-gold">EndGame V2.0</h2>
+      <p class="sub">Mobile AI Robot • Owner: Eric</p>
+      <input value="Eric" readonly style="text-align:center; font-weight:800; margin-bottom:10px;" />
+      <label style="display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:6px;">
+        <input type="checkbox" id="voiceToggle" checked style="width:auto;" /> Enable Endgame Voice
+      </label>
+      <button class="btn btn-gold" onclick="loginOwner()">Log In as Eric</button>
+    </div>
+  </div>
+
+  <!-- CONNECT MT4/MT5 MODAL -->
+  <div id="addAccModal" class="overlay" style="display:none;">
+    <div class="card" style="width:100%; max-width:380px;">
+      <h3 class="title-gold">Connect MT4 / MT5 (Free)</h3>
+      <p class="sub">Paste your Cloudflare Bridge URL and TickerAll API Key below.</p>
+      <label>Cloudflare Bridge URL (No slash at end)</label>
+      <input id="bridgeUrl" placeholder="https://your-worker.workers.dev" style="margin-bottom:7px;" />
+      <label>TickerAll API Key</label>
+      <input id="taKey" placeholder="Paste API key from tickerall.com" style="margin-bottom:7px;" />
+      <button class="btn btn-gold" onclick="syncTickerAll()">Load My Existing Accounts</button>
+      <hr style="border:0;border-top:1px solid var(--border);margin:10px 0;">
+      <p class="sub" style="margin-bottom:6px;">Or add a new MT4/MT5 Demo or Real account:</p>
+      <div class="grid-2" style="margin-bottom:7px;">
+        <div><label>Platform</label><select id="taBroker"><option value="mt5">MT5</option><option value="mt4">MT4</option></select></div>
+        <div><label>Mode</label><select id="taMode"><option value="DEMO">DEMO (Free)</option><option value="REAL">REAL</option></select></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:7px;">
+        <div><label>MT Login Number</label><input id="taLogin" type="number" placeholder="e.g. 8068" /></div>
+        <div><label>MT Password</label><input id="taPass" type="password" placeholder="Trader password" /></div>
+      </div>
+      <label>Broker Server Name</label>
+      <input id="taServer" placeholder="e.g. Exness-MT5Trial9" style="margin-bottom:8px;" />
+      <button class="btn btn-green" onclick="connectTickerAll()">Connect New Account</button>
+      <button class="btn btn-dark" onclick="document.getElementById('addAccModal').style.display='none'">Close</button>
+    </div>
+  </div>
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="brand">1Trade<span>FX</span></div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span id="statusDot" style="color:var(--red); font-size:12px; font-weight:800;">● STOPPED</span>
+      <span class="badge-vip">ERIC</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- SHADOW RIVER CHART -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div>
+          <strong style="color:var(--green);">Shadow River Chart (SRC)</strong>
+          <div id="srcPrice" style="font-size:12px; font-weight:700; color:var(--gold);">--</div>
+          <div id="srcMomentum" class="sub" style="margin:2px 0 0;">Tap Start Trading to run</div>
+        </div>
+        <select id="chartSymbolSelect" style="width:115px;" onchange="app.chartSym=this.value;renderDynamic()"></select>
+      </div>
+      <canvas id="srcCanvas" width="540" height="205"></canvas>
+      <div class="smc-row">
+        <div class="smc-box"><strong>BoS</strong><span id="smcBos">-</span></div>
+        <div class="smc-box"><strong>OB</strong><span id="smcOb">-</span></div>
+        <div class="smc-box"><strong>FVG</strong><span id="smcFvg">-</span></div>
+        <div class="smc-box"><strong>LIQ</strong><span id="smcLiq">-</span></div>
+        <div class="smc-box"><strong>MTF</strong><span id="smcMtf">-</span></div>
+      </div>
+    </div>
+
+    <!-- METATRADER ACCOUNTS -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 class="title-gold" style="font-size:15px; margin:0;">MT4 & MT5 Accounts</h3>
+        <button class="btn btn-gold btn-sm" onclick="document.getElementById('addAccModal').style.display='flex'">+ Connect MT4/MT5</button>
+      </div>
+      <div id="accountsList"></div>
+    </div>
+
+    <!-- OPEN TRADES -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:14px;">Open Positions</strong>
+        <span id="totalPnl" style="font-size:13px; font-weight:800; color:var(--green);">PnL: $0.00</span>
+      </div>
+      <div id="positionsList" class="sub" style="margin:0;">No active trades.</div>
+    </div>
+
+    <!-- SETUP -->
+    <div class="card">
+      <h2 class="title-gold">EndGame V2.0 Setup</h2>
+      <p class="sub">Shadow River + 5-Layer Smart Money Method</p>
+      <label>Pairs to Trade (Tap to select)</label>
+      <div id="symbolChips" class="chips" style="margin-bottom:9px;"></div>
+      <div class="grid-2">
+        <div><label>Lot Size</label><input id="lotSize" type="number" step="0.01" value="0.01" /></div>
+        <div><label>Trades per Pair</label><input id="tradesCount" type="number" step="1" value="1" /></div>
+        <div><label>SRC Step (Pips)</label><input id="stepPips" type="number" step="1" value="10" /></div>
+        <div><label>Reversal (Steps)</label><input id="revSteps" type="number" step="1" value="3" /></div>
+      </div>
+      <div style="margin-top:9px; display:flex; justify-content:space-between; align-items:center;">
+        <label style="margin:0; font-size:12px; color:var(--text);">
+          <input id="advMode" type="checkbox" style="width:auto;" onchange="document.getElementById('advBox').style.display=this.checked?'grid':'none'" /> Advanced TP/SL
+        </label>
+        <label style="margin:0; font-size:12px; color:var(--text);">
+          <input id="smcFilter" type="checkbox" checked style="width:auto;" /> 5-Layer SMC Filter
+        </label>
+      </div>
+      <div id="advBox" class="grid-2" style="display:none; margin-top:8px;">
+        <div><label>Stop Loss (Pips)</label><input id="slPips" type="number" value="30" /></div>
+        <div><label>Take Profit (Pips)</label><input id="tpPips" type="number" value="60" /></div>
+      </div>
+      <button class="btn btn-green" onclick="startBot()">Start Trading</button>
+      <div class="btn-row">
+        <button class="btn btn-dark" onclick="pauseBot()">Pause</button>
+        <button class="btn btn-red" onclick="closeAllTrades()">Close All</button>
+        <button class="btn btn-dark" onclick="stopBot()">Stop Robot</button>
+      </div>
+    </div>
+
+    <!-- ENDGAME AI ASSISTANT -->
+    <div class="card">
+      <h3 class="title-gold" style="font-size:15px;">Endgame AI Assistant</h3>
+      <div style="display:flex; gap:6px; margin-bottom:9px;">
+        <input id="chatInput" placeholder="Ask Endgame: structure, momentum, trades..." />
+        <button class="btn btn-gold btn-sm" style="padding:0 16px;" onclick="askEndgame()">Ask</button>
+      </div>
+      <div id="feed" class="feed"></div>
+    </div>
+  </div>
+
+<script>
+const OWNER = "Eric", BOT = "Endgame";
+const SYMBOLS = ["XAUUSDm","EURUSDm","GBPUSDm","GBPJPYm","USDJPYm","AUDUSDm","US30m","BTCUSDm"];
+const BASE_PRICE = { XAUUSDm:2650.0, EURUSDm:1.0850, GBPUSDm:1.2720, GBPJPYm:193.50, USDJPYm:152.10, AUDUSDm:0.6540, US30m:43800, BTCUSDm:98500 };
+
+const app = {
+  running:false, paused:false, selected:["BTCUSDm","XAUUSDm"], chartSym:"BTCUSDm",
+  accounts:[{ id:"SIM_MT5", platform:"MT5", login:"578025", server:"Phone-Demo-Simulator", mode:"DEMO", balance:1000, enabled:true, type:"SIM" }],
+  positions:[], prices:{...BASE_PRICE}, candles:{}, src:{}, smc:{}, messages:[], ws:null
+};
+
+function getApiBase() {
+  const val = (document.getElementById("bridgeUrl").value || localStorage.getItem("bridgeUrl") || "https://api.tickerall.com").trim().replace(/\/+$/, "");
+  return val;
+}
+function uid() { return (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)+Date.now()); }
+function pipSize(s) {
+  if (s.includes("XAU")) return 0.10;
+  if (s.includes("JPY")) return 0.01;
+  if (s.includes("US30") || s.includes("BTC")) return 1.0;
+  return 0.0001;
+}
+function timeGreeting() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return `Good morning, ${OWNER}`;
+  if (h >= 12 && h < 18) return `Good afternoon, ${OWNER}`;
+  return `Good evening, ${OWNER}`;
+}
+function speak(txt) {
+  if (!document.getElementById("voiceToggle").checked || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(txt); u.rate = 1.02; window.speechSynthesis.speak(u);
+}
+function logMsg(text, cat="INFO", say=false) {
+  app.messages.unshift({ time:new Date().toLocaleTimeString(), cat, text });
+  app.messages = app.messages.slice(0, 60);
+  renderFeed();
+  if (say) speak(text);
+}
+
+SYMBOLS.forEach(s => {
+  const p = BASE_PRICE[s];
+  app.src[s] = { zone:"BOTTOM_RED", anchor:p, extreme:p, toggle:false, dots:[{y:18,color:"red",price:p}], momentum:"Waiting in Bottom Red Area" };
+  app.candles[s] = Array.from({length:25}, ()=>({ o:p, h:p+pipSize(s)*5, l:p-pipSize(s)*5, c:p }));
+  app.smc[s] = { bos:"NEUTRAL", ob:"NONE", fvg:"NONE", liq:"NONE", mtf:"BULLISH", bias:"NEUTRAL", score:0 };
+});
+
+function loginOwner() {
+  document.getElementById("loginOverlay").style.display = "none";
+  if (localStorage.getItem("taKey")) document.getElementById("taKey").value = localStorage.getItem("taKey");
+  if (localStorage.getItem("bridgeUrl")) document.getElementById("bridgeUrl").value = localStorage.getItem("bridgeUrl");
+  logMsg(`${timeGreeting()}. I am ${BOT}, your trading partner. Ready whenever you tap Start Trading, ${OWNER}.`, "INFO", true);
+  renderAll();
+}
+
+async function connectTickerAll() {
+  const api = getApiBase(), key = document.getElementById("taKey").value.trim();
+  const broker = document.getElementById("taBroker").value, mode = document.getElementById("taMode").value;
+  const account = parseInt(document.getElementById("taLogin").value), password = document.getElementById("taPass").value;
+  const server = document.getElementById("taServer").value.trim();
+  if (!key || !account || !password || !server) return alert("Please fill in Bridge URL, API Key, Login, Password, and Server.");
+
+  localStorage.setItem("bridgeUrl", api);
+  localStorage.setItem("taKey", key);
+  try {
+    const r = await fetch(`${api}/v1/sessions`, {
+      method:"POST",
+      headers:{ "Authorization":`Bearer ${key}`, "Content-Type":"application/json" },
+      body: JSON.stringify({ broker, server, account, password })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message || d.error || "Connection failed");
+    document.getElementById("addAccModal").style.display = "none";
+    await refreshTickerAllAccounts(key);
+    logMsg(`${OWNER}, connected ${broker.toUpperCase()} #${account} (${mode})!`, "INFO", true);
+  } catch (e) { alert("Error: " + e.message); }
+}
+
+async function syncTickerAll() {
+  const api = getApiBase();
+  const key = document.getElementById("taKey").value.trim() || localStorage.getItem("taKey") || "";
+  if (!key) return alert("Paste your TickerAll API Key first.");
+  localStorage.setItem("bridgeUrl", api);
+  localStorage.setItem("taKey", key);
+  await refreshTickerAllAccounts(key);
+  document.getElementById("addAccModal").style.display = "none";
+}
+
+async function refreshTickerAllAccounts(key) {
+  const api = getApiBase();
+  try {
+    const r = await fetch(`${api}/v1/accounts`, { headers:{ "Authorization":`Bearer ${key}` } });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message || d.error || "Failed to load accounts");
+    const list = Array.isArray(d) ? d : (d.accounts || []);
+    if (list.length === 0) { alert("No live accounts found on TickerAll. Connect on tickerall.com first."); return; }
+
+    app.accounts = app.accounts.filter(a => a.type !== "SIM");
+    for (const item of list) {
+      const id = item.accountId || item.id;
+      const detR = await fetch(`${api}/v1/accounts/${id}`, { headers:{ "Authorization":`Bearer ${key}` } });
+      const det = detR.ok ? await detR.json() : {};
+      const info = det.account || {};
+      const idx = app.accounts.findIndex(x => x.id === id);
+      const srv = item.server || "Broker";
+      const obj = {
+        id, platform:(item.broker||"mt5").toUpperCase(), login:item.account||item.login||id,
+        server:srv, mode:(srv.toLowerCase().includes("demo")||srv.toLowerCase().includes("trial")) ? "DEMO" : "REAL",
+        balance: info.balance || 0, enabled:true, type:"TA", key
+      };
+      if (idx >= 0) app.accounts[idx] = obj; else app.accounts.push(obj);
+      if (Array.isArray(det.positions)) {
+        app.positions = det.positions.map(p => ({ accId:id, ticket:p.ticket, symbol:p.symbol, side:p.side, lots:p.volume, open:p.priceOpen, profit:p.profit }));
+      }
+      startTickerAllStream(key, id);
+    }
+    logMsg(`${OWNER}, loaded ${list.length} MetaTrader account(s) successfully!`, "INFO", true);
+    renderAccounts(); renderDynamic();
+  } catch (e) { alert("Sync Error: " + e.message); }
+}
+
+function startTickerAllStream(key, accId) {
+  if (app.ws) try { app.ws.close(); } catch {}
+  const ws = new WebSocket(`wss://api.tickerall.com/v1/stream?token=${encodeURIComponent(key)}`);
+  app.ws = ws;
+  ws.onopen = () => {
+    ws.send(JSON.stringify({
+      type:"subscribe",
+      channels:[
+        { kind:"ticks", accountId:accId, symbols:SYMBOLS },
+        { kind:"positions", accountId:accId },
+        { kind:"account", accountId:accId }
+      ]
+    }));
+  };
+  ws.onmessage = (ev) => {
+    try {
+      const m = JSON.parse(ev.data);
+      const sym = m.symbol || (m.data && m.data.symbol);
+      const px = m.bid || m.price || (m.data && m.data.bid) || (m.tick && m.tick.bid);
+      if (sym && px) onNewPrice(sym, Number(px));
+    } catch {}
+  };
+}
+
+async function placeTickerAllOrder(acc, symbol, side, volume, stopLoss, takeProfit) {
+  const api = getApiBase(), body = { type:"market", symbol, side, volume };
+  if (stopLoss > 0) body.stopLoss = Number(stopLoss.toFixed(5));
+  if (takeProfit > 0) body.takeProfit = Number(takeProfit.toFixed(5));
+  const r = await fetch(`${api}/v1/accounts/${acc.id}/orders`, {
+    method:"POST",
+    headers:{ "Authorization":`Bearer ${acc.key}`, "Content-Type":"application/json", "Idempotency-Key":uid() },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(e.message || "Order rejected"); }
+}
+
+async function closeTickerAllBySymbol(acc, symbolFilter) {
+  const api = getApiBase();
+  const r = await fetch(`${api}/v1/accounts/${acc.id}`, { headers:{ "Authorization":`Bearer ${acc.key}` } });
+  if (!r.ok) return;
+  const det = await r.json();
+  for (const p of (det.positions || [])) {
+    if (symbolFilter === "ALL" || p.symbol === symbolFilter) {
+      await fetch(`${api}/v1/accounts/${acc.id}/positions/${p.ticket}`, {
+        method:"DELETE",
+        headers:{ "Authorization":`Bearer ${acc.key}`, "Idempotency-Key":uid() }
+      });
+    }
+  }
+}
+
+function updateSRC(sym, price) {
+  const src = app.src[sym], ps = pipSize(sym);
+  const step = (parseFloat(document.getElementById("stepPips").value)||10) * ps;
+  const rev = (parseInt(document.getElementById("revSteps").value)||3) * step;
+  let sig = null;
+  if (src.zone === "TOP_GREEN") {
+    if (price > src.extreme) src.extreme = price;
+    if (Math.abs(price - src.anchor) >= step && (src.extreme - price) < rev) {
+      src.anchor = price; src.toggle = !src.toggle;
+      src.dots.push({ y:src.toggle?85:75, color:"green", price });
+      src.momentum = "Green waves in TOP Area — holding BUY";
+    } else if ((src.extreme - price) >= rev) {
+      src.zone = "BOTTOM_RED"; src.anchor = price; src.extreme = price;
+      src.dots.push({ y:17, color:"red", price });
+      src.momentum = "Confirmed reversal into BOTTOM Red Area"; sig = "SELL";
+    }
+  } else {
+    if (price < src.extreme) src.extreme = price;
+    if (Math.abs(price - src.anchor) >= step && (price - src.extreme) < rev) {
+      src.anchor = price; src.toggle = !src.toggle;
+      src.dots.push({ y:src.toggle?14:23, color:"red", price });
+      src.momentum = "Red waves in BOTTOM Area — holding SELL";
+    } else if ((price - src.extreme) >= rev) {
+      src.zone = "TOP_GREEN"; src.anchor = price; src.extreme = price;
+      src.dots.push({ y:83, color:"green", price });
+      src.momentum = "Confirmed reversal into TOP Green Area"; sig = "BUY";
+    }
+  }
+  src.dots = src.dots.slice(-32);
+  return sig;
+}
+
+function updateSMC(sym) {
+  const bars = app.candles[sym], last = bars[bars.length-1];
+  const prevH = Math.max(...bars.slice(-12,-2).map(b=>b.h)), prevL = Math.min(...bars.slice(-12,-2).map(b=>b.l));
+  const bos = last.c > prevH ? "BULLISH" : (last.c < prevL ? "BEARISH" : "NEUTRAL");
+  const mtf = last.c >= bars[0].c ? "BULLISH" : "BEARISH";
+  const fvg = last.l > bars[bars.length-3].h ? "BULL_FVG" : (last.h < bars[bars.length-3].l ? "BEAR_FVG" : "NONE");
+  const ob = bos==="BULLISH" ? "BULL_OB" : (bos==="BEARISH" ? "BEAR_OB" : "NONE");
+  const liq = last.l<prevL && last.c>prevL ? "BULL_SWEEP" : (last.h>prevH && last.c<prevH ? "BEAR_SWEEP" : "NONE");
+  const bull = [bos==="BULLISH",mtf==="BULLISH",fvg==="BULL_FVG",ob==="BULL_OB",liq==="BULL_SWEEP"].filter(Boolean).length;
+  const bear = [bos==="BEARISH",mtf==="BEARISH",fvg==="BEAR_FVG",ob==="BEAR_OB",liq==="BEAR_SWEEP"].filter(Boolean).length;
+  app.smc[sym] = { bos, ob, fvg, liq, mtf, bias:bull>bear?"BULLISH":(bear>bull?"BEARISH":"NEUTRAL"), score:Math.max(bull,bear) };
+}
+
+function executeSignal(sym, side, price) {
+  if (!app.running || app.paused) return;
+  const smc = app.smc[sym];
+  if (document.getElementById("smcFilter").checked && ((side==="BUY" && smc.bias!=="BULLISH") || (side==="SELL" && smc.bias!=="BEARISH") || smc.score < 2)) {
+    logMsg(`${OWNER}, SRC hit ${side} on ${sym}, filtered by SMC (${smc.bias} ${smc.score}/5).`, "WARN");
+    return;
+  }
+  const lots = parseFloat(document.getElementById("lotSize").value) || 0.01;
+  const count = parseInt(document.getElementById("tradesCount").value) || 1;
+  const adv = document.getElementById("advMode").checked, ps = pipSize(sym);
+  const sl = adv ? (side==="BUY" ? price - (parseFloat(document.getElementById("slPips").value)||30)*ps : price + (parseFloat(document.getElementById("slPips").value)||30)*ps) : 0;
+  const tp = adv ? (side==="BUY" ? price + (parseFloat(document.getElementById("tpPips").value)||60)*ps : price - (parseFloat(document.getElementById("tpPips").value)||60)*ps) : 0;
+  const opp = side==="BUY" ? "SELL" : "BUY";
+
+  app.positions = app.positions.filter(p => !(p.symbol===sym && p.side===opp));
+  app.accounts.filter(a=>a.enabled).forEach(acc => {
+    if (acc.type === "SIM") {
+      for (let i=0; i<count; i++) app.positions.push({ accId:acc.id, symbol:sym, side, lots, open:price });
+    } else {
+      closeTickerAllBySymbol(acc, sym).then(async ()=>{
+        for (let i=0; i<count; i++) await placeTickerAllOrder(acc, sym, side, lots, sl, tp);
+        await refreshTickerAllAccounts(acc.key);
+      }).catch(e=>logMsg(`${OWNER}, order error: ${e.message}`, "WARN"));
+    }
+  });
+  logMsg(`${OWNER}, closed ${opp}s and took ${count}x ${side} on ${sym} (${lots} lots) @ ${price.toFixed(4)}. MTF=${smc.mtf}, BoS=${smc.bos}, OB=${smc.ob}, FVG=${smc.fvg}, LIQ=${smc.liq}.`, "TRADE", true);
+}
+
+function onNewPrice(sym, price) {
+  if (!SYMBOLS.includes(sym)) return;
+  app.prices[sym] = price;
+  const prev = app.candles[sym][app.candles[sym].length-1];
+  app.candles[sym].push({ o:prev.c, h:Math.max(prev.c,price)+pipSize(sym)*2, l:Math.min(prev.c,price)-pipSize(sym)*2, c:price });
+  app.candles[sym] = app.candles[sym].slice(-30);
+  updateSMC(sym);
+  const sig = updateSRC(sym, price);
+  if (sig && app.selected.includes(sym)) executeSignal(sym, sig, price);
+  renderDynamic();
+}
+
+function simLoop() {
+  if (app.accounts.some(a => a.type === "TA" && a.enabled)) { renderDynamic(); return; }
+  for (const sym of new Set([...app.selected, app.chartSym])) {
+    const ps = pipSize(sym);
+    onNewPrice(sym, Math.max(ps, app.prices[sym] + (Math.random() - 0.49) * ps * 14));
+  }
+}
+
+function startBot() { app.running=true; app.paused=false; logMsg(`${BOT} started for ${OWNER}. Watching ${app.selected.join(", ")}.`, "INFO", true); renderStatus(); }
+function pauseBot() { app.paused=!app.paused; logMsg(`${OWNER}, robot ${app.paused?"PAUSED":"RESUMED"}.`, "INFO"); renderStatus(); }
+function stopBot() { app.running=false; app.paused=false; logMsg(`${OWNER}, robot stopped.`, "INFO"); renderStatus(); }
+function closeAllTrades() {
+  app.positions = [];
+  app.accounts.filter(a=>a.type==="TA").forEach(acc => closeTickerAllBySymbol(acc, "ALL").catch(()=>{}));
+  logMsg(`${OWNER}, closed ALL open positions.`, "TRADE", true);
+  renderDynamic();
+}
+function askEndgame() {
+  const inp = document.getElementById("chatInput"), q = inp.value.toLowerCase().trim();
+  if (!q) return;
+  const s = app.chartSym, smc = app.smc[s], src = app.src[s];
+  let ans = `I'm listening, ${OWNER}. My name is ${BOT}. Ask about structure, momentum, or accounts.`;
+  if (q.includes("structure") || q.includes("smc")) ans = `${OWNER}, ${s} structure: ${smc.bias} (${smc.score}/5) — MTF=${smc.mtf}, BoS=${smc.bos}, OB=${smc.ob}, FVG=${smc.fvg}, LIQ=${smc.liq}.`;
+  else if (q.includes("momentum") || q.includes("river")) ans = `${OWNER}, ${s} Shadow River is in ${src.zone} (${src.momentum}).`;
+  else if (q.includes("account") || q.includes("trade")) ans = `${OWNER}, ${app.accounts.length} account(s) linked, ${app.positions.length} open trade(s).`;
+  inp.value = ""; logMsg(ans, "INFO", true);
+}
+
+function renderStatus() {
+  const d = document.getElementById("statusDot");
+  if (app.running && !app.paused) { d.style.color="var(--green)"; d.textContent="● RUNNING"; }
+  else if (app.paused) { d.style.color="var(--gold)"; d.textContent="● PAUSED"; }
+  else { d.style.color="var(--red)"; d.textContent="● STOPPED"; }
+}
+function renderAccounts() {
+  document.getElementById("accountsList").innerHTML = app.accounts.map((a,i)=>`
+    <div class="acc-item">
+      <div><strong>${a.platform} #${a.login}</strong> <span class="pill ${a.mode==='REAL'?'pill-real':'pill-demo'}">${a.mode}</span><br/>
+      <span style="color:var(--muted);">${a.server} • Bal: $${Number(a.balance||0).toFixed(2)}</span></div>
+      <button class="chip ${a.enabled?'active':''}" onclick="app.accounts[${i}].enabled=!app.accounts[${i}].enabled;renderAccounts()">${a.enabled?'ACTIVE':'OFF'}</button>
+    </div>`).join("");
+}
+function renderFeed() {
+  document.getElementById("feed").innerHTML = app.messages.map(m=>`<div class="msg ${m.cat}"><strong style="color:var(--gold);">${BOT} [${m.time}]:</strong> ${m.text}</div>`).join("");
+}
+function drawSRC() {
+  const c = document.getElementById("srcCanvas"), ctx = c.getContext("2d"), W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="rgba(34,197,94,0.16)"; ctx.fillRect(0,10,W,52);
+  ctx.fillStyle="rgba(239,68,68,0.16)"; ctx.fillRect(0,H-62,W,52);
+  ctx.fillStyle="#22c55e"; ctx.font="bold 11px monospace"; ctx.fillText("TOP • GREEN AREA (BUY)",12,24);
+  ctx.fillStyle="#ef4444"; ctx.fillText("BOTTOM • RED AREA (SELL)",12,H-16);
+  ctx.setLineDash([7,7]); ctx.strokeStyle="#374151"; ctx.beginPath(); ctx.moveTo(0,H/2); ctx.lineTo(W,H/2); ctx.stroke(); ctx.setLineDash([]);
+  const dots = app.src[app.chartSym].dots, pad=22, stepX = dots.length>1?(W-pad*2)/(dots.length-1):0;
+  for(let i=1;i<dots.length;i++){
+    ctx.strokeStyle = dots[i].color==="green"?"#22c55e":"#ef4444"; ctx.lineWidth=4; ctx.shadowBlur=9; ctx.shadowColor=ctx.strokeStyle;
+    ctx.beginPath(); ctx.moveTo(pad+(i-1)*stepX, H-(dots[i-1].y/100)*H); ctx.lineTo(pad+i*stepX, H-(dots[i].y/100)*H); ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  dots.forEach((d,i)=>{ ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(pad+i*stepX, H-(d.y/100)*H, 4, 0, Math.PI*2); ctx.fill(); });
+}
+function renderDynamic() {
+  const s = app.chartSym, smc = app.smc[s], src = app.src[s];
+  document.getElementById("srcPrice").textContent = `${s}: ${app.prices[s].toFixed(s.includes("JPY")?2:4)}`;
+  document.getElementById("srcMomentum").textContent = src.momentum;
+  document.getElementById("smcBos").textContent = smc.bos; document.getElementById("smcOb").textContent = smc.ob;
+  document.getElementById("smcFvg").textContent = smc.fvg; document.getElementById("smcLiq").textContent = smc.liq;
+  document.getElementById("smcMtf").textContent = smc.mtf;
+  drawSRC();
+
+  let pnlTotal = 0;
+  const posHtml = app.positions.map(p => {
+    const cur = app.prices[p.symbol] || p.open, ps = pipSize(p.symbol);
+    const pnl = p.profit !== undefined ? p.profit : ((p.side==="BUY" ? cur - p.open : p.open - cur) / ps) * p.lots * 10;
+    pnlTotal += pnl;
+    return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);">
+      <span><strong style="color:${p.side==='BUY'?'var(--green)':'var(--red)'}">${p.side}</strong> ${p.symbol} (${p.lots})</span>
+      <span style="color:${pnl>=0?'var(--green)':'var(--red)'}">${pnl>=0?'+':''}$${pnl.toFixed(2)}</span></div>`;
+  }).join("");
+  document.getElementById("positionsList").innerHTML = posHtml || "No active trades.";
+  document.getElementById("totalPnl").textContent = `PnL: $${pnlTotal.toFixed(2)}`;
+  document.getElementById("totalPnl").style.color = pnlTotal>=0 ? "var(--green)" : "var(--red)";
+}
+function renderAll() {
+  const sel = document.getElementById("chartSymbolSelect"); sel.innerHTML="";
+  const chips = document.getElementById("symbolChips"); chips.innerHTML="";
+  SYMBOLS.forEach(s => {
+    const o = document.createElement("option"); o.value=s; o.textContent=s; if(s===app.chartSym) o.selected=true; sel.appendChild(o);
+    const c = document.createElement("div"); c.className="chip"+(app.selected.includes(s)?" active":""); c.textContent=s;
+    c.onclick = ()=>{ app.selected.includes(s) ? app.selected=app.selected.filter(x=>x!==s) : app.selected.push(s); renderAll(); };
+    chips.appendChild(c);
+  });
+  renderStatus(); renderAccounts(); renderDynamic(); renderFeed();
+}
+setInterval(simLoop, 1500);
+</script>
+</body>
+</html>
