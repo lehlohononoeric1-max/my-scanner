@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta id="metaThemeColor" name="theme-color" content="#10b981" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>EndGame V2.0 & Villain Pro — Eric's Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://unpkg.com/metaapi.cloud-sdk"></script>
+  <style>
+    :root { --pv-accent: #ef4444; --pv-rgb: 239, 68, 68; }
+    body { background: #050507; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; padding-bottom: 100px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .pv-text { color: var(--pv-accent); }
+    .pv-bg { background-color: var(--pv-accent); }
+    .pv-border { border-color: rgba(var(--pv-rgb), 0.55); }
+    .pv-card { background: rgba(12, 13, 18, 0.92); border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(14px); }
+    .eg-card { background: rgba(10, 17, 13, 0.94); border: 1px solid rgba(16,185,129,0.28); backdrop-filter: blur(14px); }
+    .pv-nav { background: rgba(11, 13, 18, 0.95); border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(16px); }
+    @keyframes laser { 0%,100%{top:5%} 50%{top:90%} }
+    .laser-line { position:absolute; left:0; right:0; height:3px; background:#10b981; box-shadow:0 0 16px #10b981; animation:laser 1.4s infinite; }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden">
+
+  <!-- ERIC'S CREATOR LOGIN GATE -->
+  <div id="loginOverlay" class="fixed inset-0 z-[70] bg-[#040705] flex items-center justify-center p-5">
+    <div class="eg-card rounded-3xl max-w-sm w-full p-6 space-y-4 text-center shadow-2xl">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/50 flex items-center justify-center text-3xl">⚡</div>
+      <div>
+        <div class="text-[10px] font-extrabold tracking-widest uppercase text-emerald-400">EndGame V2.0 · Members Login</div>
+        <h1 id="loginTitle" class="text-2xl font-black text-white mt-1">Welcome, Eric</h1>
+        <p class="text-xs text-slate-400 mt-1">Creator Access · Boot Shadow River &amp; MetaTrader</p>
+      </div>
+      <div class="space-y-2.5 text-left text-xs">
+        <div>
+          <label class="text-[10px] text-slate-400 uppercase font-bold">Creator Name</label>
+          <input id="loginNameInp" type="text" value="Eric" class="w-full mt-1 bg-black/70 border border-white/15 rounded-xl px-3 py-2.5 text-white font-bold" />
+        </div>
+        <div id="loginPinWrap" class="hidden">
+          <label class="text-[10px] text-slate-400 uppercase font-bold">PIN Code</label>
+          <input id="loginPinInp" type="password" inputmode="numeric" placeholder="Enter PIN" class="w-full mt-1 bg-black/70 border border-white/15 rounded-xl px-3 py-2.5 mono text-white" />
+        </div>
+      </div>
+      <div id="loginErr" class="hidden text-xs text-rose-400 font-bold"></div>
+      <button onclick="doEricLogin()" class="w-full py-3.5 rounded-2xl bg-emerald-500 text-black font-black text-sm uppercase tracking-wider shadow-lg active:scale-95 transition">
+        ▶ Login as Eric
+      </button>
+      <div id="jsStatus" class="text-[10px] text-amber-400 font-bold">Loading engine...</div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBox" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-32px)] max-w-sm eg-card rounded-2xl px-4 py-2.5 flex items-center gap-2.5 shadow-2xl">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <div><div id="toastTitle" class="text-xs font-bold text-white">Updated</div><div id="toastSub" class="text-[11px] text-slate-300">—</div></div>
+  </div>
+
+  <!-- TOP HUB BAR -->
+  <header class="sticky top-0 z-30 bg-[#050507]/92 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-md mx-auto px-3 py-2 space-y-2">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="hdrDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span id="hdrBrandLabel" class="text-sm font-black italic uppercase text-white">ENDGAME V2.0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span id="hdrConnPill" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/5 border border-white/10 text-slate-300">● OFFLINE</span>
+          <button onclick="openActiveAiModal()" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-white">🎙️ AI</button>
+          <button onclick="lockApp()" class="px-2 py-1 rounded-full bg-white/5 border border-white/10 text-[11px]">🔒</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/70 border border-white/10 text-[11px] font-extrabold">
+        <button id="btnSwitchEndgame" onclick="switchBotPage('endgame')" class="py-1.5 rounded-lg bg-emerald-500 text-black">⚡ ENDGAME V2.0</button>
+        <button id="btnSwitchVillain" onclick="switchBotPage('villain')" class="py-1.5 rounded-lg text-slate-400">🎭 VILLAIN PRO</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: ENDGAME V2.0 ==================== -->
+  <div id="page-endgame" class="max-w-md mx-auto px-4 pt-3">
+    <section id="eg-tab-robot" class="space-y-3">
+      <div onclick="egSpeakGreeting(true)" class="eg-card rounded-2xl px-4 py-3 flex items-center justify-between cursor-pointer">
+        <div>
+          <div id="eg_greetingBanner" class="text-xs font-extrabold text-emerald-300">👋 Good evening, Eric! I am EndGame V2.0.</div>
+          <div class="text-[10px] text-slate-400">Creator: <strong class="text-white">Eric</strong> · Tap for voice briefing</div>
+        </div>
+        <span class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center">🔊</span>
+      </div>
+
+      <div class="eg-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div><span class="text-[10px] font-extrabold uppercase text-emerald-400">EndGame V2.0 · Shadow River</span><h1 class="text-lg font-black text-white">5-Layer Auto Robot</h1></div>
+          <span id="eg_statusBadge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white/5 border border-white/10 text-slate-400">● PAUSED</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center bg-black/50 border border-white/10 rounded-2xl p-2.5">
+          <div><div class="text-[10px] text-slate-400">BALANCE</div><div id="eg_balVal" class="mono text-sm font-black text-white">$1000.00</div></div>
+          <div><div class="text-[10px] text-slate-400">EQUITY</div><div id="eg_eqVal" class="mono text-sm font-black text-emerald-400">$1000.00</div></div>
+          <div><div class="text-[10px] text-slate-400">TRADES/HR</div><div id="eg_hrVal" class="mono text-sm font-black text-white">0 / 10</div></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="egStartBot()" class="py-3 rounded-2xl bg-emerald-500 text-black font-black text-xs uppercase">▶ START ROBOT</button>
+          <button onclick="egStopBot()" class="py-3 rounded-2xl bg-white/5 border border-white/15 text-slate-200 font-bold text-xs uppercase">■ STOP</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <select id="eg_pair1" onchange="egSelectView(this.value)" class="bg-[#0b110d] border border-emerald-500/30 rounded-xl px-2.5 py-2 text-white font-bold">
+          <option value="EURUSD" selected>Pair 1: EURUSD</option><option value="GBPJPY">Pair 1: GBPJPY</option>
+          <option value="XAUUSD">Pair 1: XAUUSD</option><option value="US30">Pair 1: US30</option>
+          <option value="USTEC">Pair 1: USTEC</option><option value="BTCUSD">Pair 1: BTCUSD</option>
+          <option value="V75">Pair 1: V75</option><option value="V75(1s)">Pair 1: V75(1s)</option>
+        </select>
+        <select id="eg_pair2" class="bg-[#0b110d] border border-emerald-500/30 rounded-xl px-2.5 py-2 text-white font-bold">
+          <option value="XAUUSD" selected>Pair 2: XAUUSD</option><option value="EURUSD">Pair 2: EURUSD</option>
+          <option value="GBPJPY">Pair 2: GBPJPY</option><option value="US30">Pair 2: US30</option>
+          <option value="USTEC">Pair 2: USTEC</option><option value="V75">Pair 2: V75</option><option value="NONE">Pair 2: Off</option>
+        </select>
+      </div>
+
+      <div class="eg-card rounded-3xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <div><div id="eg_chartTitle" class="text-xs font-extrabold text-white">EURUSD · Pure Pip Shadow River</div><div id="eg_livePrice" class="mono text-lg font-black text-emerald-400">1.08500</div></div>
+          <div id="eg_zoneBadge" class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">TOP GREEN</div>
+        </div>
+        <svg id="eg_riverSvg" viewBox="0 0 340 140" class="w-full h-[140px] rounded-2xl bg-[#050806] border border-white/10" preserveAspectRatio="none"></svg>
+        <div id="eg_riverAdvice" class="text-[11px] text-slate-200 bg-black/50 border border-white/10 rounded-xl px-3 py-2">Waiting for pip distance...</div>
+      </div>
+
+      <div class="eg-card rounded-2xl p-3.5 space-y-2">
+        <div class="flex justify-between text-[10px] font-extrabold uppercase"><span class="text-emerald-400">5 Smart Money Layers</span><span id="eg_layerCount" class="mono text-slate-300">0 / 5</span></div>
+        <div class="grid grid-cols-5 gap-1.5 text-center">
+          <div id="eg_L1" class="p-2 rounded-xl bg-black/60 border border-white/10"><div class="text-[11px] font-black text-slate-400">BoS</div></div>
+          <div id="eg_L2" class="p-2 rounded-xl bg-black/60 border border-white/10"><div class="text-[11px] font-black text-slate-400">OB</div></div>
+          <div id="eg_L3" class="p-2 rounded-xl bg-black/60 border border-white/10"><div class="text-[11px] font-black text-slate-400">FVG</div></div>
+          <div id="eg_L4" class="p-2 rounded-xl bg-black/60 border border-white/10"><div class="text-[11px] font-black text-slate-400">LIQ</div></div>
+          <div id="eg_L5" class="p-2 rounded-xl bg-black/60 border border-white/10"><div class="text-[11px] font-black text-slate-400">MTF</div></div>
+        </div>
+      </div>
+
+      <div class="eg-card rounded-2xl p-3.5 space-y-2">
+        <div class="text-[10px] font-bold uppercase text-slate-400">Trades &amp; Log</div>
+        <div id="eg_tradesBox" class="space-y-1.5 text-xs text-slate-400">No EndGame trades yet.</div>
+        <div id="eg_logBox" class="rounded-xl bg-black/70 border border-white/10 p-2.5 h-28 overflow-y-auto mono text-[10px] text-slate-300 space-y-1"><div><span class="text-emerald-400">[EndGame V2.0]</span> Ready for Eric.</div></div>
+      </div>
+    </section>
+
+    <section id="eg-tab-scanner" class="hidden space-y-3">
+      <div class="eg-card rounded-2xl p-3.5 space-y-3">
+        <div class="flex justify-between items-center">
+          <div><h2 class="text-sm font-black text-white">Shadow River Chart Scanner</h2><p class="text-[10px] text-slate-400">SRC Trail + 5 SMC Layers + MTF</p></div>
+          <span id="eg_scanLiveBadge" class="mono text-xs font-bold text-emerald-400">—</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <select id="eg_scanPair" class="bg-black/75 border border-white/15 rounded-xl px-2.5 py-2 text-white font-bold">
+            <option value="XAUUSD">XAUUSD (Gold)</option><option value="EURUSD">EURUSD</option><option value="GBPJPY">GBPJPY</option>
+            <option value="GBPUSD">GBPUSD</option><option value="US30">US30 (Dow)</option><option value="USTEC">USTEC (NAS100)</option>
+            <option value="DE30">DE30 (GER40)</option><option value="BTCUSD">BTCUSD</option><option value="V75">V75 (Deriv)</option>
+            <option value="V75(1s)">V75 (1s)</option><option value="V100">V100 (Deriv)</option><option value="STEP">Step Index</option>
+          </select>
+          <select id="eg_scanTf" class="bg-black/75 border border-white/15 rounded-xl px-2.5 py-2 text-white font-bold">
+            <option value="5m">M5</option><option value="15m" selected>M15</option><option value="30m">M30</option>
+            <option value="1h">H1</option><option value="4h">H4</option><option value="1d">D1</option>
+          </select>
+        </div>
+        <div class="relative rounded-xl overflow-hidden border border-white/15 bg-[#050806]">
+          <div id="eg_scanChartBox" class="w-full h-[250px]"></div>
+          <div id="eg_scanOverlay" class="hidden absolute inset-0 z-20 bg-black/75 flex items-center justify-center"><div class="laser-line"></div><div class="text-xs font-extrabold text-emerald-300">Scanning SRC + 5 Layers...</div></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="egLoadScanChart()" class="py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-slate-200">↻ Chart</button>
+          <button onclick="egRunScanner()" class="col-span-2 py-2.5 rounded-xl bg-emerald-500 text-black text-xs font-black uppercase">⚡ Scan Shadow River</button>
+        </div>
+        <p id="eg_scanErr" class="hidden text-xs text-rose-300 bg-rose-950/50 rounded-xl p-2"></p>
+      </div>
+
+      <div class="eg-card rounded-2xl p-4 space-y-3">
+        <div class="flex justify-between items-center">
+          <div><div id="eg_resPairTf" class="text-sm font-black mono text-white">READY TO SCAN</div><div id="eg_resSummary" class="text-[11px] text-slate-300">Pick pair &amp; timeframe, then tap Scan.</div></div>
+          <span id="eg_resBadge" class="px-3 py-1 rounded-full text-xs font-black bg-slate-800 text-slate-300">WAIT</span>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5 text-center">
+          <div id="eg_sL1" class="p-1.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-bold text-slate-400">BoS</div>
+          <div id="eg_sL2" class="p-1.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-bold text-slate-400">OB</div>
+          <div id="eg_sL3" class="p-1.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-bold text-slate-400">FVG</div>
+          <div id="eg_sL4" class="p-1.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-bold text-slate-400">LIQ</div>
+          <div id="eg_sL5" class="p-1.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-bold text-slate-400">MTF</div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="bg-black/60 border border-white/10 rounded-xl p-2"><div class="text-[10px] text-slate-400">Entry</div><input id="eg_outEntry" type="number" step="any" class="w-full bg-transparent text-white mono font-bold" /></div>
+          <div class="bg-rose-950/30 border border-rose-500/40 rounded-xl p-2"><div class="text-[10px] text-rose-400">Stop Loss</div><input id="eg_outSL" type="number" step="any" class="w-full bg-transparent text-rose-300 mono font-bold" /></div>
+          <div class="bg-emerald-950/30 border border-emerald-500/40 rounded-xl p-2"><div class="text-[10px] text-emerald-400">Take Profit</div><input id="eg_outTP" type="number" step="any" class="w-full bg-transparent text-emerald-300 mono font-bold" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <input id="eg_execSymbol" type="text" list="brokerSymbolsList" value="XAUUSDm" class="bg-black/70 border border-white/15 rounded-xl px-2.5 py-2 mono text-white font-bold" />
+          <input id="eg_execLot" type="number" step="0.01" value="0.01" class="bg-black/70 border border-white/15 rounded-xl px-2 py-2 mono text-white text-center font-bold" />
+          <input id="eg_execCount" type="number" min="1" max="10" value="1" class="bg-black/70 border border-white/15 rounded-xl px-2 py-2 mono text-white text-center font-bold" />
+        </div>
+        <div id="eg_symMatchNote" class="text-[10px] mono text-slate-400">Connect MT4/MT5 in Broker tab to execute live.</div>
+        <button id="eg_btnExecTrade" onclick="egExecuteFromScanner()" class="w-full py-3 rounded-xl bg-emerald-500 text-black text-xs font-black uppercase">⚡ Execute Signal on MT4/MT5</button>
+      </div>
+    </section>
+
+    <section id="eg-tab-broker" class="hidden space-y-3">
+      <div class="eg-card rounded-2xl p-4 space-y-3 text-xs">
+        <div class="flex justify-between items-center"><h2 class="text-sm font-black text-white">MetaTrader Connector (SA Brokers)</h2><span id="eg_mt5Badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300">● OFFLINE</span></div>
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/70">
+          <button id="eg_platMt4" onclick="setPlatform('mt4')" class="py-1.5 rounded-lg font-bold text-slate-400">MT4</button>
+          <button id="eg_platMt5" onclick="setPlatform('mt5')" class="py-1.5 rounded-lg font-bold bg-emerald-500 text-black">MT5</button>
+        </div>
+        <select id="eg_brokerPreset" onchange="syncBrokerInputs('eg', true)" class="w-full bg-black/70 border border-white/15 rounded-xl px-3 py-2.5 text-white font-semibold">
+          <option value="exness">Exness South Africa</option><option value="deriv">Deriv (Synthetics)</option><option value="weltrade">Weltrade SA</option>
+          <option value="hfm">HFM SA</option><option value="xm">XM Global</option><option value="tickmill">Tickmill SA</option>
+          <option value="pepperstone">Pepperstone</option><option value="vantage">Vantage</option><option value="fbs">FBS</option>
+          <option value="justmarkets">JustMarkets</option><option value="octa">Octa</option><option value="custom">Other Broker</option>
+        </select>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="eg_mt5Login" type="text" inputmode="numeric" placeholder="Broker Login ID" oninput="syncBrokerInputs('eg')" class="bg-black/70 border border-white/15 rounded-xl px-3 py-2 mono text-white" />
+          <input id="eg_mt5Pass" type="password" placeholder="Broker Password" oninput="syncBrokerInputs('eg')" class="bg-black/70 border border-white/15 rounded-xl px-3 py-2 mono text-white" />
+        </div>
+        <input id="eg_mt5Server" type="text" list="saServerList" value="Exness-MT5Trial9" oninput="syncBrokerInputs('eg')" class="w-full bg-black/70 border border-white/15 rounded-xl px-3 py-2 mono text-white" />
+        <input id="eg_metaToken" type="password" placeholder="Host Robot Key (MetaApi Token)" oninput="syncBrokerInputs('eg')" class="w-full bg-black/70 border border-white/15 rounded-xl px-3 py-2 mono text-white" />
+        <input id="eg_metaAccId" type="text" placeholder="MetaApi Account ID (auto-fills)" oninput="syncBrokerInputs('eg')" class="w-full bg-black/70 border border-white/15 rounded-xl px-3 py-2 mono text-slate-300" />
+        <button id="eg_btnConnect" onclick="connectMt5(false)" class="w-full py-3 rounded-xl bg-emerald-500 text-black font-black uppercase">CONNECT TO METATRADER</button>
+
+        <div id="eg_connectedBox" class="hidden rounded-xl bg-black/60 border border-emerald-500/40 p-3 space-y-2">
+          <div id="eg_connNotice" class="text-[11px] text-emerald-300 font-semibold">Connected!</div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-black/60 rounded-lg p-2"><div class="text-[10px] text-slate-400">Balance</div><div id="eg_accBal" class="mono font-bold text-white">—</div></div>
+            <div class="bg-black/60 rounded-lg p-2"><div class="text-[10px] text-slate-400">Equity</div><div id="eg_accEq" class="mono font-bold text-emerald-400">—</div></div>
+            <div class="bg-black/60 rounded-lg p-2"><div class="text-[10px] text-slate-400">Free</div><div id="eg_accFree" class="mono font-bold text-white">—</div></div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="syncMt5Account()" class="flex-1 py-1.5 rounded-lg bg-white/10 text-white font-semibold">↻ Sync</button>
+            <button onclick="logoutMt5()" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 font-semibold">Logout</button>
+          </div>
+        </div>
+      </div>
+      <div class="eg-card rounded-2xl p-4 space-y-2 text-xs">
+        <div class="flex justify-between"><h3 class="font-bold uppercase text-white">Live MT4/MT5 Positions</h3><button onclick="syncMt5Account()" class="text-emerald-400">↻ Refresh</button></div>
+        <div id="eg_mt5Positions" class="space-y-2 text-slate-400">Connect MetaTrader above to manage live trades.</div>
+      </div>
+    </section>
+
+    <section id="eg-tab-setup" class="hidden space-y-3 text-xs">
+      <div class="eg-card rounded-2xl p-4 space-y-2.5">
+        <h2 class="text-sm font-black text-white">EndGame V2.0 Strategy &amp; Risk</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="eg_modeSel" class="bg-black/70 border border-white/15 rounded-xl px-2.5 py-2 text-white font-semibold"><option value="PAPER">PAPER (Safe Sim)</option><option value="LIVE_MT5">LIVE MT4/MT5 (MetaApi)</option></select>
+          <select id="eg_ruleSel" class="bg-black/70 border border-white/15 rounded-xl px-2.5 py-2 text-white font-semibold"><option value="SRC_CORE">SRC River + MTF/BoS</option><option value="STRICT_5">Strict All 5 Layers</option></select>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="text-[10px] text-slate-400 block">Lot</label><input id="eg_lotInp" type="number" step="0.01" min="0.01" max="10" value="0.05" class="w-full bg-black/70 border border-white/15 rounded-xl px-2 py-2 mono text-white text-center font-bold" /></div>
+          <div><label class="text-[10px] text-slate-400 block">Pip Step</label><input id="eg_pipStepInp" type="number" min="2" value="8" class="w-full bg-black/70 border border-white/15 rounded-xl px-2 py-2 mono text-white text-center font-bold" /></div>
+          <div><label class="text-[10px] text-slate-400 block">Rev Pips</label><input id="eg_revPipsInp" type="number" min="5" value="20" class="w-full bg-black/70 border border-white/15 rounded-xl px-2 py-2 mono text-white text-center font-bold" /></div>
+        </div>
+        <label class="flex justify-between items-center bg-black/60 p-2.5 rounded-xl border border-white/10"><span>Auto-Breakeven (+1R)</span><input id="eg_autoBe" type="checkbox" checked class="accent-emerald-500" /></label>
+      </div>
+      <div class="eg-card rounded-2xl p-4 space-y-2.5">
+        <h2 class="text-sm font-black text-white">Creator Profile, PIN &amp; AI Key</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="eg_userName" type="text" value="Eric" oninput="el('inpUserName').value=this.value;saveAllSettings();" class="bg-black/70 border border-white/15 rounded-xl px-3 py-2 text-white font-bold" />
+          <button onclick="toggleVoice()" id="eg_voiceBtn" class="bg-white/10 rounded-xl px-3 py-2 font-bold text-white">🔊 Voice ON</button>
+        </div>
+        <input id="eg_pinSet" type="password" inputmode="numeric" placeholder="Optional Login PIN (blank = 1-tap)" oninput="localStorage.setItem('eg_pin', this.value.trim())" class="w-full bg-black/70 border border-white/15 rounded-xl px-3 py-2 mono text-white" />
+        <input id="eg_apiKey" type="password" placeholder="Gemini API Key (AIza...)" oninput="el('inpApiKey').value=this.value;saveAllSettings();" class="w-full bg-black/70 border border-white/15 rounded-xl px-3 py-2 mono text-white" />
+      </div>
+    </section>
+
+    <nav id="eg_bottomNav" class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-40 pv-nav rounded-2xl px-2 py-1.5">
+      <div class="grid grid-cols-4 gap-1 text-[10px] font-bold">
+        <button id="eg_nav_robot" onclick="egSwitchTab('robot')" class="py-1.5 rounded-xl text-emerald-400 bg-emerald-500/15">⚡<br>Robot</button>
+        <button id="eg_nav_scanner" onclick="egSwitchTab('scanner')" class="py-1.5 rounded-xl text-slate-400">🔍<br>Scanner</button>
+        <button id="eg_nav_broker" onclick="egSwitchTab('broker')" class="py-1.5 rounded-xl text-slate-400">📈<br>Broker</button>
+        <button id="eg_nav_setup" onclick="egSwitchTab('setup')" class="py-1.5 rounded-xl text-slate-400">⚙️<br>Setup</button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== PAGE 2: VILLAIN PRO ==================== -->
+  <div id="page-villain" class="hidden">
+    <main class="max-w-md mx-auto px-4 pt-3">
+      <section id="tab-home" class="space-y-3">
+        <div onclick="speakGreeting(true)" class="pv-card pv-border rounded-2xl px-4 py-2.5 flex items-center justify-between cursor-pointer">
+          <div><div id="lblGreetingBanner" class="text-xs font-bold text-white">Good evening, Eric! Villain is online.</div><div class="text-[10px] text-slate-400">Tap for Villain voice</div></div>
+          <span class="text-sm pv-text">🔊</span>
+        </div>
+        <div class="relative rounded-3xl overflow-hidden border border-white/15 bg-black min-h-[340px] flex flex-col justify-between p-4 text-center">
+          <div class="flex justify-center gap-2 text-[10px] font-bold uppercase">
+            <button onclick="toggleHomeSymbols('selected')" class="px-3.5 py-1.5 rounded-full pv-bg text-white">Selected</button>
+            <button onclick="toggleHomeSymbols('allowed')" class="px-3.5 py-1.5 rounded-full bg-black/60 border border-white/20 text-slate-200">Allowed</button>
+          </div>
+          <div id="selectedSymbolsBar" class="flex justify-center"></div>
+          <div id="allowedSymbolsPanel" class="hidden bg-black/85 border border-white/15 rounded-2xl p-2">
+            <div class="flex flex-wrap justify-center gap-1.5 text-[11px]">
+              <button onclick="openConfigModal('XAUUSD')" class="px-2 py-1 rounded-full bg-white/10">XAUUSD</button>
+              <button onclick="openConfigModal('USTEC')" class="px-2 py-1 rounded-full bg-white/10">USTEC</button>
+              <button onclick="openConfigModal('US30')" class="px-2 py-1 rounded-full bg-white/10">US30</button>
+              <button onclick="openConfigModal('EURUSD')" class="px-2 py-1 rounded-full bg-white/10">EURUSD</button>
+              <button onclick="openConfigModal('V75')" class="px-2 py-1 rounded-full bg-white/10 pv-text">V75</button>
+            </div>
+          </div>
+          <div class="space-y-3 pt-12">
+            <h1 class="text-2xl font-black uppercase text-white brand-name-text">VILLAIN PRO</h1>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="startAutoBot()" class="py-3 rounded-2xl pv-bg text-white font-extrabold text-xs">▶ START</button>
+              <button onclick="switchTab('scanner')" class="py-3 rounded-2xl bg-black/75 border border-white/20 text-white font-bold text-xs">📈 SCAN</button>
+              <button onclick="stopAutoBot()" class="py-3 rounded-2xl bg-black/75 border border-white/20 text-slate-200 font-bold text-xs">■ STOP</button>
+            </div>
+          </div>
+        </div>
+        <div class="pv-card pv-border rounded-2xl p-3.5 space-y-2 text-xs">
+          <div class="flex justify-between"><span class="text-[10px] font-bold uppercase text-slate-400">Strategy Controls</span><button onclick="openStrategyModal()" class="text-[10px] pv-text font-bold">📜 Script</button></div>
+          <div class="grid grid-cols-3 gap-1.5 text-[10px] font-extrabold">
+            <button id="btnModeScalp" onclick="quickSetMode('SCALPING')" class="py-2 rounded-xl bg-white/5">SCALP</button>
+            <button id="btnModeIntraday" onclick="quickSetMode('INTRADAY')" class="py-2 rounded-xl bg-white/5">INTRADAY</button>
+            <button id="btnModeSwing" onclick="quickSetMode('SWING')" class="py-2 rounded-xl pv-bg text-white">SWING</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[10px] font-extrabold">
+            <button id="btnDirBuy" onclick="quickSetDir('BUY_ONLY')" class="py-2 rounded-xl bg-white/5">BUY ONLY</button>
+            <button id="btnDirBoth" onclick="quickSetDir('BOTH')" class="py-2 rounded-xl pv-bg text-white">BOTH</button>
+            <button id="btnDirSell" onclick="quickSetDir('SELL_ONLY')" class="py-2 rounded-xl bg-white/5">SELL ONLY</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-[#06070a] rounded-xl px-2.5 py-1.5 flex justify-between"><span>Lot</span><input id="inpHomeLot" type="number" step="0.01" value="0.01" class="w-14 bg-transparent text-right mono font-bold" /></div>
+            <div class="bg-[#06070a] rounded-xl px-2.5 py-1.5 flex justify-between"><span>Orders</span><input id="inpHomeTrades" type="number" min="1" max="10" value="2" class="w-12 bg-transparent text-right mono font-bold" /></div>
+          </div>
+        </div>
+        <button id="btnInstallApp" class="hidden w-full py-3 rounded-2xl pv-bg text-white font-extrabold text-xs uppercase">📲 Install App</button>
+      </section>
+
+      <section id="tab-metatrader" class="hidden space-y-4">
+        <div class="pv-card pv-border rounded-2xl p-4 space-y-3 text-xs">
+          <div class="flex justify-between items-center"><h2 class="text-sm font-bold text-white">SA Broker Connector</h2><span id="mt5ConnBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300">● OFFLINE</span></div>
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#06070a]">
+            <button id="btnPlatMt4" onclick="setPlatform('mt4')" class="py-1.5 rounded-lg font-bold text-slate-400">MT4</button>
+            <button id="btnPlatMt5" onclick="setPlatform('mt5')" class="py-1.5 rounded-lg font-bold pv-bg text-white">MT5</button>
+          </div>
+          <select id="mt5BrokerPreset" onchange="syncBrokerInputs('vl', true)" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 text-white font-semibold">
+            <option value="exness">Exness South Africa</option><option value="deriv">Deriv</option><option value="weltrade">Weltrade SA</option>
+            <option value="hfm">HFM SA</option><option value="xm">XM Global</option><option value="tickmill">Tickmill SA</option>
+            <option value="pepperstone">Pepperstone</option><option value="vantage">Vantage</option><option value="fbs">FBS</option>
+            <option value="justmarkets">JustMarkets</option><option value="octa">Octa</option><option value="custom">Custom</option>
+          </select>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="mt5Login" type="text" placeholder="Login ID" oninput="syncBrokerInputs('vl')" class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+            <input id="mt5Password" type="password" placeholder="Password" oninput="syncBrokerInputs('vl')" class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          </div>
+          <input id="mt5Server" type="text" list="saServerList" value="Exness-MT5Trial9" oninput="syncBrokerInputs('vl')" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          <datalist id="saServerList"></datalist>
+          <input id="inpMetaToken" type="password" placeholder="MetaApi Token" oninput="syncBrokerInputs('vl')" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          <input id="inpMetaAccountId" type="text" placeholder="MetaApi Account ID (auto)" oninput="syncBrokerInputs('vl')" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-slate-300" />
+          <button id="btnConnectMt5" onclick="connectMt5(false)" class="w-full py-2.5 rounded-xl pv-bg text-white font-extrabold uppercase">CONNECT TO BROKER</button>
+          <div id="mt5ConnectedBox" class="hidden rounded-xl bg-[#06070a] border border-emerald-500/35 p-3 space-y-2">
+            <div id="mt5LiveNotice" class="text-[11px] text-emerald-300 font-semibold">Connected!</div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="pv-card rounded-lg p-2"><div class="text-[10px] text-slate-400">Bal</div><div id="mt5Bal" class="mono font-bold">—</div></div>
+              <div class="pv-card rounded-lg p-2"><div class="text-[10px] text-slate-400">Eq</div><div id="mt5Eq" class="mono font-bold pv-text">—</div></div>
+              <div class="pv-card rounded-lg p-2"><div class="text-[10px] text-slate-400">Free</div><div id="mt5Free" class="mono font-bold">—</div></div>
+            </div>
+            <div class="flex gap-2"><button onclick="syncMt5Account()" class="flex-1 py-1.5 rounded-lg bg-white/5">Sync</button><button onclick="logoutMt5()" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300">Logout</button></div>
+          </div>
+        </div>
+        <div class="pv-card rounded-2xl p-4 space-y-2 text-xs">
+          <div class="flex justify-between"><h3 class="font-bold uppercase">Open Positions</h3><button onclick="syncMt5Account()" class="pv-text">↻ Refresh</button></div>
+          <div id="mt5PositionsList" class="space-y-2 text-slate-400">Connect MT4/MT5 above.</div>
+        </div>
+      </section>
+
+      <section id="tab-scanner" class="hidden space-y-3">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl pv-card">
+          <button onclick="setScanSubMode('live')" class="py-2 rounded-xl text-xs font-bold pv-bg text-white">📊 Live Charts</button>
+          <button onclick="setScanSubMode('photo')" class="py-2 rounded-xl text-xs font-bold text-slate-400">📷 Screenshot</button>
+        </div>
+        <div id="liveSection" class="pv-card pv-border rounded-2xl p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <select id="livePair" class="bg-[#06070a] rounded-xl px-2.5 py-2 text-white font-bold"><option value="XAUUSD">XAUUSD</option><option value="USTEC">USTEC</option><option value="US30">US30</option><option value="EURUSD">EURUSD</option><option value="BTCUSD">BTCUSD</option><option value="V75">V75</option></select>
+            <select id="liveTf" class="bg-[#06070a] rounded-xl px-2.5 py-2 text-white font-bold"><option value="15m">M15</option><option value="1h" selected>H1</option><option value="4h">H4</option></select>
+          </div>
+          <div id="liveChartBox" class="w-full h-[240px] rounded-xl overflow-hidden bg-[#06070a]"></div>
+          <div class="grid grid-cols-3 gap-2"><button id="btnRefreshLive" class="py-2.5 rounded-xl bg-white/5 text-xs">↻ Refresh</button><button id="btnAnalyzeLive" class="col-span-2 py-2.5 rounded-xl pv-bg text-white text-xs font-extrabold uppercase">⚡ Analyze AI</button></div>
+        </div>
+        <div id="photoSection" class="hidden pv-card pv-border rounded-2xl p-4 space-y-3">
+          <div id="dropZone1" class="border-2 border-dashed border-white/15 rounded-xl p-4 text-center cursor-pointer bg-[#06070a]">
+            <input id="fileInput1" type="file" accept="image/*" class="hidden" />
+            <div id="dropPlaceholder1" class="text-xs font-bold pv-text">Upload Chart Screenshot</div>
+            <div id="previewContainer1" class="hidden"><img id="previewFull1" class="w-full max-h-44 object-contain" /></div>
+          </div>
+          <button id="btnScan" disabled class="w-full py-3 rounded-xl font-extrabold text-sm pv-bg disabled:opacity-40 text-white">Analyze Photo</button>
+        </div>
+      </section>
+
+      <section id="tab-signals" class="hidden space-y-4">
+        <div class="pv-card pv-border rounded-2xl p-4 space-y-3">
+          <div class="flex justify-between items-center"><div id="badgePairTf" class="font-extrabold mono text-white">WAITING</div><span id="badgeSignal" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-800">WAIT</span></div>
+          <p id="lblSummary" class="text-xs text-slate-200">Scan a pair or start Villain.</p>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <input id="outEntry" type="number" step="any" placeholder="Entry" class="bg-[#06070a] rounded-xl p-2 mono text-white" />
+            <input id="outSL" type="number" step="any" placeholder="SL" class="bg-rose-950/30 rounded-xl p-2 mono text-rose-300" />
+            <input id="outTP" type="number" step="any" placeholder="TP" class="bg-emerald-950/30 rounded-xl p-2 mono text-emerald-300" />
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <input id="inpExecSymbol" type="text" list="brokerSymbolsList" value="XAUUSDm" class="bg-[#06070a] rounded-lg px-2 py-1.5 mono text-white" />
+            <input id="inpExecLot" type="number" step="0.01" value="0.01" class="bg-[#06070a] rounded-lg px-2 py-1.5 mono text-white text-center" />
+            <input id="inpExecCount" type="number" min="1" max="10" value="2" class="bg-[#06070a] rounded-lg px-2 py-1.5 mono text-white text-center" />
+          </div>
+          <button id="btnExecMt5" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">⚡ Execute on MT5</button>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="hidden space-y-4">
+        <div class="pv-card pv-border rounded-2xl p-4 space-y-3 text-xs">
+          <div class="flex justify-between"><h2 class="text-sm font-bold text-white">Gemini AI Key (Shared)</h2><button id="btnFetchModels" class="pv-text font-semibold">Fetch Models</button></div>
+          <input id="inpModel" type="text" value="gemini-2.5-flash" list="modelSuggestions" class="w-full bg-[#06070a] rounded-xl px-2.5 py-2 mono text-white" />
+          <datalist id="modelSuggestions"><option value="gemini-2.5-flash"></option></datalist>
+          <input id="inpApiKey" type="password" placeholder="Gemini API Key (AIza...)" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-white" />
+          <button id="btnTestApi" class="w-full py-2 rounded-xl pv-bg text-white font-bold">Test API Key</button>
+          <div id="lblApiTestStatus" class="hidden text-[11px] p-2 rounded-lg bg-[#06070a]"></div>
+        </div>
+        <div class="pv-card rounded-2xl p-4 space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <input id="inpBrandName" type="text" value="VILLAIN PRO" class="bg-[#06070a] rounded-xl px-3 py-2 text-white font-bold" />
+            <input id="inpUserName" type="text" value="Eric" class="bg-[#06070a] rounded-xl px-3 py-2 text-white font-bold" />
+          </div>
+          <div class="flex justify-between items-center"><span>Theme Color</span><input id="inpCustomColor" type="color" value="#ef4444" /></div>
+          <div class="flex justify-between items-center"><span>Voice</span><button id="btnToggleVoiceAcc" onclick="toggleVoice()" class="px-3 py-1 rounded-lg bg-white/10">🔊 ON</button></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="botConsoleCard" class="hidden fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-4">
+      <div class="pv-card pv-border rounded-3xl max-w-sm w-full p-4 space-y-3">
+        <div class="flex justify-between"><span class="text-xs font-bold text-emerald-400">● VILLAIN ACTIVE</span><button onclick="el('botConsoleCard').classList.add('hidden')" class="text-xs">Close</button></div>
+        <div id="autoBotLog" class="rounded-xl bg-[#05060a] p-3 text-[10px] mono text-slate-300 h-44 overflow-y-auto space-y-1"><div>Villain online...</div></div>
+        <button onclick="stopAutoBot()" class="w-full py-2 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-bold">STOP</button>
+      </div>
+    </div>
+
+    <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-40 pv-nav rounded-2xl px-2 py-1.5">
+      <div class="grid grid-cols-5 gap-1 text-[10px] font-semibold">
+        <button id="nav-metatrader" onclick="switchTab('metatrader')" class="py-1.5 rounded-xl text-slate-400">📈<br>Broker</button>
+        <button id="nav-scanner" onclick="switchTab('scanner')" class="py-1.5 rounded-xl text-slate-400">🔍<br>Scanner</button>
+        <button id="nav-home" onclick="switchTab('home')" class="py-1.5 rounded-xl pv-text bg-white/10">🏠<br>Home</button>
+        <button id="nav-signals" onclick="switchTab('signals')" class="py-1.5 rounded-xl text-slate-400">📊<br>Signals</button>
+        <button id="nav-settings" onclick="switchTab('settings')" class="py-1.5 rounded-xl text-slate-400">⚙️<br>Settings</button>
+      </div>
+    </nav>
+  </div>
+
+  <datalist id="brokerSymbolsList"></datalist>
+
+  <!-- MODALS -->
+  <div id="eg_aiModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="eg-card rounded-2xl max-w-md w-full p-4 flex flex-col h-[75vh]">
+      <div class="flex justify-between pb-2 border-b border-white/10">
+        <div><h3 class="text-sm font-bold text-emerald-400">EndGame V2.0 — Created by Eric</h3><p class="text-[10px] text-slate-400">Shadow River &amp; 5-Layer AI</p></div>
+        <button onclick="el('eg_aiModal').classList.add('hidden')" class="text-slate-400">✕</button>
+      </div>
+      <div id="eg_chatMessages" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs">
+        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-slate-200"><strong class="text-emerald-400 block">EndGame V2.0</strong>Hello Eric, my creator! Ask me about any pair, the Shadow River, or the 5 Smart Money layers.</div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button id="eg_btnMic" class="w-10 h-10 rounded-xl bg-white/10">🎤</button>
+        <input id="eg_inpChat" type="text" placeholder="Talk to EndGame V2.0..." class="flex-1 bg-black/80 border border-white/15 rounded-xl px-3 py-2 text-xs text-white" />
+        <button id="eg_btnSendChat" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-black text-xs font-extrabold">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="configModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <div class="pv-card pv-border rounded-3xl max-w-sm w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between"><h3 id="cfgModalTitle" class="font-black uppercase text-white">XAUUSD</h3><button onclick="el('configModal').classList.add('hidden')">✕</button></div>
+      <select id="cfgSymbol" class="w-full bg-[#06070a] rounded-xl px-3 py-2 text-white font-bold"><option value="XAUUSD">XAUUSD</option><option value="USTEC">USTEC</option><option value="US30">US30</option><option value="EURUSD">EURUSD</option><option value="V75">V75</option></select>
+      <div class="grid grid-cols-2 gap-2"><input id="cfgLot" type="number" step="0.01" value="0.01" class="bg-[#06070a] rounded-xl px-3 py-2 mono text-white" /><input id="cfgMaxTrades" type="number" min="1" max="10" value="2" class="bg-[#06070a] rounded-xl px-3 py-2 mono text-white" /></div>
+      <button onclick="saveSymbolConfig()" class="w-full py-2.5 rounded-xl pv-bg text-white font-bold">SAVE</button>
+    </div>
+  </div>
+
+  <div id="strategyModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <div class="pv-card pv-border rounded-2xl max-w-md w-full p-4 space-y-3 text-xs">
+      <div class="flex justify-between"><h3 class="font-bold text-white">Villain Script</h3><button onclick="el('strategyModal').classList.add('hidden')">✕</button></div>
+      <textarea id="txtBotScript" rows="8" class="w-full bg-[#06070a] border border-white/15 rounded-xl p-2 mono text-[11px] text-slate-200"></textarea>
+      <button onclick="saveBotScript()" class="w-full py-2 rounded-xl pv-bg text-white font-bold">Save</button>
+    </div>
+  </div>
+
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="pv-card pv-border rounded-2xl max-w-md w-full p-4 flex flex-col h-[75vh]">
+      <div class="flex justify-between pb-2 border-b border-white/10"><h3 class="text-sm font-bold text-white">Villain — Eric's AI</h3><button onclick="el('aiModal').classList.add('hidden')">✕</button></div>
+      <div id="chatMessages" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs"><div class="p-3 rounded-xl bg-white/5 text-slate-200"><strong class="pv-text block">Villain</strong>Hey Eric!</div></div>
+      <div class="flex gap-2 pt-2"><input id="inpChat" type="text" placeholder="Ask Villain..." class="flex-1 bg-[#06070a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white" /><button id="btnSendChat" class="px-3.5 py-2 rounded-xl pv-bg text-white text-xs font-bold">Send</button></div>
+    </div>
+  </div>
+
+  <script src="./bot.js?v=3"></script>
+</body>
+</html>
