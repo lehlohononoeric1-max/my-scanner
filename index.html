@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>BEAST — Eric's Gold MA50/100 Grid + Hedge Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #070b14; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; padding-bottom: 88px; }
+    .card { background: #101726; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .inp { background: #080c16; border: 1px solid rgba(255, 255, 255, 0.14); color: #f8fafc; }
+    .inp:focus { outline: none; border-color: #f59e0b; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    @keyframes beastPulse { 0%, 100% { box-shadow: 0 0 24px rgba(245, 158, 11, 0.35); } 50% { box-shadow: 0 0 46px rgba(239, 68, 68, 0.65); } }
+    .beast-active { animation: beastPulse 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 border border-amber-500/50 text-xs font-bold text-amber-300 shadow-2xl"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#070b14]/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-md mx-auto px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span id="hdrDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span class="font-black tracking-wider text-sm text-amber-400 uppercase">BEAST</span>
+        <span id="hdrStateBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">STOPPED</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="hdrMtBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">MT: OFFLINE</span>
+        <button onclick="toggleVoice()" id="btnVoiceToggle" class="px-2.5 py-1 rounded-full bg-white/10 text-xs font-bold">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-3">
+
+    <!-- ==================== PAGE 1: MAIN WALLPAPER ==================== -->
+    <section id="page-wallpaper" class="space-y-3.5">
+      <!-- Greeting Banner -->
+      <div onclick="beastSpeakGreeting(true)" class="card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer border-amber-500/30">
+        <div>
+          <div id="lblBeastGreeting" class="text-xs font-bold text-amber-300">Good evening, Eric! I am Beast.</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Tap anytime to hear Beast speak</div>
+        </div>
+        <span class="text-base">🔊</span>
+      </div>
+
+      <!-- Main Beast Wallpaper Card -->
+      <div id="beastWallpaperBox" class="relative rounded-3xl overflow-hidden border border-amber-500/30 bg-[#050811] min-h-[450px] flex flex-col justify-between p-5 shadow-2xl">
+        <img id="customWallpaperImg" class="hidden absolute inset-0 w-full h-full object-cover object-center opacity-80 pointer-events-none" />
+        <!-- Default Beast Wallpaper SVG -->
+        <svg id="defaultBeastSvg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 460" fill="none">
+          <defs>
+            <radialGradient id="beastAura" cx="50%" cy="38%" r="55%">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.45"/>
+              <stop offset="55%" stop-color="#dc2626" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#050811" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#020617"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="460" fill="url(#beastAura)"/>
+          <!-- Horns & Crown -->
+          <path d="M90 130 C70 75, 95 40, 130 70 L150 115 Z" fill="url(#armor)" stroke="#f59e0b" stroke-width="1.5"/>
+          <path d="M270 130 C290 75, 265 40, 230 70 L210 115 Z" fill="url(#armor)" stroke="#f59e0b" stroke-width="1.5"/>
+          <!-- Beast Head -->
+          <path d="M115 140 L180 95 L245 140 L232 230 L180 268 L128 230 Z" fill="url(#armor)" stroke="#64748b" stroke-width="1.5"/>
+          <!-- Glowing Eyes -->
+          <path d="M135 162 L168 174 L162 184 L133 172 Z" fill="#f59e0b"/>
+          <path d="M225 162 L192 174 L198 184 L227 172 Z" fill="#f59e0b"/>
+          <!-- Fangs / Jaw -->
+          <path d="M150 228 L162 248 L172 230 M188 230 L198 248 L210 228" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/95 pointer-events-none"></div>
+
+        <!-- Top Wallpaper Controls -->
+        <div class="relative z-10 flex items-center justify-between text-[11px]">
+          <span class="px-3 py-1 rounded-full bg-black/70 border border-amber-500/40 text-amber-300 font-bold">GOLD MA50/100 GRID</span>
+          <div class="flex gap-1.5">
+            <label class="px-2.5 py-1 rounded-full bg-black/70 border border-white/20 text-white font-semibold cursor-pointer">
+              🖼️ Wallpaper
+              <input id="inpWallpaperUpload" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button onclick="resetWallpaper()" id="btnResetWallpaper" class="hidden px-2 py-1 rounded-full bg-black/70 border border-white/20 text-slate-300">✕</button>
+          </div>
+        </div>
+
+        <!-- Bottom Wallpaper Title & Start/Pause/Stop -->
+        <div class="relative z-10 text-center space-y-3 pt-28">
+          <div>
+            <h1 class="text-3xl font-black tracking-widest uppercase text-amber-400 drop-shadow-lg">BEAST</h1>
+            <p class="text-xs text-slate-200">Eric's Gold Grid + Hedge Robot Companion</p>
+            <div id="lblWallpaperStatus" class="text-[11px] text-slate-300 mt-1 mono">Status: Ready • Tap START to arm Beast</div>
+          </div>
+
+          <!-- START / PAUSE / STOP BUTTONS -->
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="startBeast()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">▶ START</button>
+            <button onclick="pauseBeast()" class="py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">⏸ PAUSE</button>
+            <button onclick="stopBeast()" class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">■ STOP</button>
+          </div>
+
+          <button onclick="switchPage('trading')" class="w-full py-2.5 rounded-2xl bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg active:scale-95 transition">
+            Open Trading Console →
+          </button>
+        </div>
+      </div>
+
+      <!-- Beast Voice Over-Time Settings -->
+      <div class="card rounded-2xl p-3.5 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-amber-400">🎙️ Beast Voice Check-Ins (Talk Over Time)</span>
+          <button onclick="beastSpeakStatus()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold text-[11px]">Talk Now</button>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-300 text-[11px]">Speak updates automatically while running:</span>
+          <select id="selVoiceInterval" onchange="saveAll()" class="inp rounded-lg px-2 py-1.5 text-xs font-bold">
+            <option value="60000">Every 1 min</option>
+            <option value="300000" selected>Every 5 min</option>
+            <option value="900000">Every 15 min</option>
+            <option value="0">Manual Only</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: TRADING CONSOLE ==================== -->
+    <section id="page-trading" class="hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-extrabold text-amber-400">Gold MA50/100 Grid + Hedge Console</h2>
+        <p class="text-xs text-slate-400">BEAST • Mobile Companion for MT4 &amp; MT5 EAs (Any Hedging Broker)</p>
+      </div>
+
+      <!-- Quick Robot Controls (START / PAUSE / STOP) -->
+      <div class="card rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-200">Beast Robot Control</span>
+          <span id="lblTradingRunState" class="mono text-[11px] font-bold text-slate-400">STOPPED</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="startBeast()" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▶ START</button>
+          <button onclick="pauseBeast()" class="py-2.5 rounded-xl bg-blue-600 text-white font-extrabold text-xs">⏸ PAUSE</button>
+          <button onclick="stopBeast()" class="py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">■ STOP</button>
+        </div>
+      </div>
+
+      <!-- 0. MetaTrader Login (ID & Password) -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs border-amber-500/30">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">0. Connect MetaTrader (ID &amp; Password)</h3>
+          <span id="mtConnStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300">OFFLINE</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">MetaTrader ID / Login</label>
+            <input id="inpMtLogin" type="text" inputmode="numeric" placeholder="e.g. 476534987" class="w-full inp rounded-xl px-3 py-2 mono" oninput="saveAll()" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">MetaTrader Password</label>
+            <input id="inpMtPassword" type="password" placeholder="••••••••" class="w-full inp rounded-xl px-3 py-2 mono" oninput="saveAll()" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Broker Server</label>
+            <input id="inpMtServer" type="text" value="Exness-MT5Real9" placeholder="e.g. Exness-MT5Real9" class="w-full inp rounded-xl px-3 py-2 mono" oninput="saveAll()" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Bridge Type</label>
+            <select id="selBridgeMode" onchange="saveAll()" class="w-full inp rounded-xl px-3 py-2 font-semibold">
+              <option value="vps">PC / VPS Webhook (Free)</option>
+              <option value="local">EA Companion Only</option>
+            </select>
+          </div>
+        </div>
+        <button onclick="connectMetaTrader()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider">Connect MetaTrader Account</button>
+        <div id="lblMtConnMsg" class="hidden text-[11px] p-2.5 rounded-xl bg-[#080c16] border border-white/10 text-slate-300"></div>
+      </div>
+
+      <!-- 1. Broker & Account Setup -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs">
+        <h3 class="text-sm font-bold text-white">1. Broker &amp; Account Setup</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Platform</label>
+            <select id="selPlatform" onchange="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 font-semibold">
+              <option value="MT5">MetaTrader 5 (Hedging)</option>
+              <option value="MT4">MetaTrader 4 (Hedging)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Gold Digits (Broker)</label>
+            <select id="selDigits" onchange="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 font-semibold">
+              <option value="3">3 Digits (e.g. 3641.123)</option>
+              <option value="2">2 Digits (e.g. 3641.12)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Broker Name</label>
+            <input id="inpBrokerName" type="text" value="Exness Limited" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Account Balance ($)</label>
+            <input id="inpBalance" type="number" step="any" value="5000" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Grid & Hedge Simulator -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs">
+        <h3 class="text-sm font-bold text-white">2. Grid &amp; Hedge Simulator</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Initial Lot</label>
+            <input id="inpInitLot" type="number" step="0.01" value="0.01" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Lot Mode</label>
+            <select id="selLotMode" onchange="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 font-semibold">
+              <option value="0">Additive (+Step)</option>
+              <option value="1">Multiplicative (×Mult)</option>
+              <option value="2">Fixed Lot</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Step / Multiplier</label>
+            <input id="inpStepLot" type="number" step="0.01" value="0.01" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Max Grid Orders</label>
+            <input id="inpMaxOrders" type="number" min="1" max="20" value="4" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Grid Distance ($ Gold move)</label>
+            <input id="inpGridDist" type="number" step="0.1" value="3.0" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">TP Distance ($ Gold move)</label>
+            <input id="inpTpDist" type="number" step="0.1" value="3.0" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+        </div>
+
+        <!-- Summary Line -->
+        <div id="simSummary" class="p-2.5 rounded-xl bg-[#080c16] border border-white/10 text-xs leading-relaxed"></div>
+
+        <!-- Grid Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-white/10 text-slate-400">
+                <th class="py-1.5">Order</th>
+                <th class="py-1.5">Lot</th>
+                <th class="py-1.5">Total Lots</th>
+                <th class="py-1.5">Move</th>
+                <th class="py-1.5 text-right">Est. Float $</th>
+              </tr>
+            </thead>
+            <tbody id="simTableBody" class="mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. Copy Settings to MT4 / MT5 EA -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs">
+        <h3 class="text-sm font-bold text-white">3. Copy Settings to MT4 / MT5 EA</h3>
+        <textarea id="txtEaSettings" rows="9" readonly class="w-full inp rounded-xl p-3 mono text-xs text-slate-200 leading-relaxed"></textarea>
+        <button onclick="copyEaSettings()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Copy EA Settings</button>
+      </div>
+
+      <!-- 4. Remote Bridge Control (Optional VPS Webhook) -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs">
+        <h3 class="text-sm font-bold text-white">4. Remote Bridge Control (Optional VPS Webhook)</h3>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Your Secure HTTPS Bridge URL (PC / VPS)</label>
+          <input id="inpBridgeUrl" type="url" placeholder="https://your-vps-domain.com/ea-command" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Bridge Auth Token</label>
+          <input id="inpBridgeToken" type="password" placeholder="Your secret token" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2.5 text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="sendBridgeCommand('RESUME')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-bold">Resume EA</button>
+          <button onclick="sendBridgeCommand('PAUSE')" class="py-2.5 rounded-xl bg-blue-600 text-white font-bold">Pause Entries</button>
+        </div>
+        <button onclick="sendBridgeCommand('CLOSE_ALL')" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold">Emergency Close All</button>
+
+        <div class="p-3 rounded-xl bg-amber-950/30 border border-amber-500/40 text-[11px] text-amber-200 leading-relaxed">
+          <strong>Note:</strong> MT4/MT5 mobile apps cannot execute EAs natively. Run the <code>.mq4</code> or <code>.mq5</code> bot on a Windows PC or Windows VPS (controlled from your phone via Remote Desktop or a secure bridge). Never enter your live broker password into untrusted websites.
+        </div>
+      </div>
+
+      <!-- Beast Live Voice & Activity Log -->
+      <div class="card rounded-2xl p-4 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Beast Log</h3>
+          <button onclick="el('beastLog').innerHTML=''" class="text-[11px] text-slate-400">Clear</button>
+        </div>
+        <div id="beastLog" class="bg-[#080c16] border border-white/10 rounded-xl p-2.5 mono text-[11px] text-slate-300 h-32 overflow-y-auto space-y-1">
+          <div>Beast initialized and ready for Eric.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 2-Page Bottom Navigation -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-40 bg-[#0d1322]/95 backdrop-blur-md border border-white/10 rounded-2xl p-1.5 shadow-2xl">
+    <div class="grid grid-cols-2 gap-1.5">
+      <button id="nav-wallpaper" onclick="switchPage('wallpaper')" class="py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5">
+        <span>🖼️</span><span>Beast Wallpaper</span>
+      </button>
+      <button id="nav-trading" onclick="switchPage('trading')" class="py-2 rounded-xl text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5">
+        <span>📊</span><span>Trading</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    let beastState = localStorage.getItem('beast_state') || 'STOPPED'; // RUNNING | PAUSED | STOPPED
+    let voiceEnabled = localStorage.getItem('beast_voice') !== '0';
+    let voiceTimer = null;
+
+    function showToast(msg) {
+      const t = el('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._bt);
+      window._bt = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function logBeast(msg) {
+      const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Johannesburg', hour12: false });
+      el('beastLog').innerHTML = `<div><span class="text-amber-400">[${time}]</span> ${msg}</div>` + el('beastLog').innerHTML;
+    }
+
+    // ---- TWO PAGE SWITCHER ----
+    function switchPage(page) {
+      el('page-wallpaper').classList.toggle('hidden', page !== 'wallpaper');
+      el('page-trading').classList.toggle('hidden', page !== 'trading');
+      el('nav-wallpaper').className = page === 'wallpaper'
+        ? 'py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5'
+        : 'py-2 rounded-xl text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5';
+      el('nav-trading').className = page === 'trading'
+        ? 'py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5'
+        : 'py-2 rounded-xl text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---- BEAST VOICE & GREETING ----
+    function getSastHour() {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Johannesburg', hour: '2-digit', hour12: false }).formatToParts(new Date());
+      return parseInt(parts.find(p => p.type === 'hour')?.value || '12', 10);
+    }
+
+    function getGreetingMessage() {
+      const h = getSastHour();
+      const part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening';
+      return `${part}, Eric! I am Beast, your Gold Grid and Hedge assistant.`;
+    }
+
+    function speakText(text, force = false) {
+      if ((!voiceEnabled && !force) || !('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        setTimeout(() => {
+          const u = new SpeechSynthesisUtterance(text);
+          u.rate = 0.98;
+          window.speechSynthesis.speak(u);
+        }, 60);
+      } catch (e) {}
+    }
+
+    function beastSpeakGreeting(force = false) {
+      const msg = getGreetingMessage();
+      el('lblBeastGreeting').textContent = msg;
+      speakText(msg, force);
+    }
+
+    function beastSpeakStatus() {
+      const lot = el('inpInitLot').value, maxOrd = el('inpMaxOrders').value, bal = el('inpBalance').value;
+      const login = el('inpMtLogin').value.trim();
+      const acctTxt = login ? `Account ${login} is saved.` : 'No MetaTrader ID saved yet.';
+      const msg = `Eric, this is Beast. Status is ${beastState}. Gold Grid is set to ${lot} initial lot, max ${maxOrd} orders on ${bal} dollars. ${acctTxt}`;
+      logBeast(`🎙️ Spoke status update (${beastState}).`);
+      speakText(msg, true);
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      localStorage.setItem('beast_voice', voiceEnabled ? '1' : '0');
+      el('btnVoiceToggle').textContent = voiceEnabled ? '🔊' : '🔇';
+      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      else speakText('Eric, Beast voice is now active.', true);
+    }
+
+    function scheduleOvertimeTalk() {
+      if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
+      const ms = parseInt(el('selVoiceInterval').value || '0', 10);
+      if (beastState === 'RUNNING' && ms > 0) {
+        voiceTimer = setInterval(() => {
+          if (beastState === 'RUNNING') {
+            const msg = `Eric, Beast checking in. Still running your Gold MA50 and 100 Grid strategy smoothly.`;
+            logBeast('🎙️ Periodic Beast check-in.');
+            speakText(msg);
+          }
+        }, ms);
+      }
+    }
+
+    // ---- START / PAUSE / STOP ----
+    function updateStateUI() {
+      localStorage.setItem('beast_state', beastState);
+      el('hdrStateBadge').textContent = beastState;
+      el('lblTradingRunState').textContent = beastState;
+
+      const box = el('beastWallpaperBox');
+      if (beastState === 'RUNNING') {
+        el('hdrDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+        el('hdrStateBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+        el('lblWallpaperStatus').textContent = 'Status: RUNNING • Beast is active';
+        box.classList.add('beast-active');
+      } else if (beastState === 'PAUSED') {
+        el('hdrDot').className = 'w-2.5 h-2.5 rounded-full bg-blue-400';
+        el('hdrStateBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300';
+        el('lblWallpaperStatus').textContent = 'Status: PAUSED • Entries paused';
+        box.classList.remove('beast-active');
+      } else {
+        el('hdrDot').className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        el('hdrStateBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300';
+        el('lblWallpaperStatus').textContent = 'Status: STOPPED • Tap START to arm Beast';
+        box.classList.remove('beast-active');
+      }
+      scheduleOvertimeTalk();
+    }
+
+    function startBeast() {
+      beastState = 'RUNNING';
+      updateStateUI();
+      logBeast('▶ Beast STARTED.');
+      showToast('Beast Started');
+      speakText('Eric, Beast is now started and watching Gold.');
+      if (el('inpBridgeUrl').value.trim()) sendBridgeCommand('RESUME', true);
+    }
+
+    function pauseBeast() {
+      beastState = 'PAUSED';
+      updateStateUI();
+      logBeast('⏸ Beast PAUSED (new entries paused).');
+      showToast('Beast Paused');
+      speakText('Eric, Beast has paused new entries.');
+      if (el('inpBridgeUrl').value.trim()) sendBridgeCommand('PAUSE', true);
+    }
+
+    function stopBeast() {
+      beastState = 'STOPPED';
+      updateStateUI();
+      logBeast('■ Beast STOPPED.');
+      showToast('Beast Stopped');
+      speakText('Eric, Beast is now stopped.');
+    }
+
+    // ---- METATRADER CONNECTION & BRIDGE ----
+    async function connectMetaTrader() {
+      const login = el('inpMtLogin').value.trim();
+      const pass = el('inpMtPassword').value;
+      const server = el('inpMtServer').value.trim();
+      const bridgeUrl = el('inpBridgeUrl').value.trim();
+      const box = el('lblMtConnMsg');
+      box.classList.remove('hidden');
+
+      if (!login || !pass || !server) {
+        box.textContent = '⚠️ Enter your MetaTrader ID, Password, and Broker Server first.';
+        return;
+      }
+      saveAll();
+
+      if (bridgeUrl) {
+        box.textContent = 'Connecting to your PC / VPS bridge...';
+        try {
+          const res = await fetch(bridgeUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${el('inpBridgeToken').value.trim()}` },
+            body: JSON.stringify({ action: 'CONNECT_CHECK', login, server, platform: el('selPlatform').value })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          el('mtConnStatusPill').textContent = 'BRIDGE CONNECTED';
+          el('mtConnStatusPill').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+          el('hdrMtBadge').textContent = 'MT: CONNECTED';
+          el('hdrMtBadge').className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          box.textContent = `✅ Connected to bridge for ${server} (${login}).`;
+          logBeast(`Connected MT (${login} @ ${server}) via Bridge.`);
+          speakText(`Eric, MetaTrader account ${login} is connected to your bridge.`);
+        } catch (e) {
+          box.textContent = `❌ Bridge unreachable (${e.message}). Credentials saved locally — start your PC/VPS bridge or copy EA settings below into MT4/MT5.`;
+          logBeast(`Bridge connect failed: ${e.message}`);
+        }
+      } else {
+        el('mtConnStatusPill').textContent = 'SAVED (NO BRIDGE)';
+        el('mtConnStatusPill').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300';
+        el('hdrMtBadge').textContent = `MT: ${login}`;
+        el('hdrMtBadge').className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        box.textContent = `✅ Saved MT ID ${login} (${server}). To send remote orders from phone, enter your free PC/VPS Bridge URL in Section 4, or copy Section 3 settings into MT4/MT5.`;
+        logBeast(`Saved MetaTrader ID ${login} (${server}).`);
+        speakText(`Eric, MetaTrader ID ${login} is saved.`);
+      }
+    }
+
+    async function sendBridgeCommand(cmd, silent = false) {
+      if (cmd === 'RESUME') { beastState = 'RUNNING'; updateStateUI(); }
+      if (cmd === 'PAUSE')  { beastState = 'PAUSED'; updateStateUI(); }
+      if (cmd === 'CLOSE_ALL' && !silent && !confirm('Send EMERGENCY CLOSE ALL to your EA bridge?')) return;
+
+      const url = el('inpBridgeUrl').value.trim();
+      const token = el('inpBridgeToken').value.trim();
+      if (!url) {
+        if (!silent) showToast('Add your PC/VPS Bridge URL first');
+        return;
+      }
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ command: cmd, login: el('inpMtLogin').value.trim(), platform: el('selPlatform').value })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        logBeast(`Bridge command sent: ${cmd}`);
+        if (!silent) showToast(`Sent: ${cmd}`);
+      } catch (e) {
+        logBeast(`Bridge error (${cmd}): ${e.message}`);
+        if (!silent) showToast(`Bridge error: ${e.message}`);
+      }
+    }
+
+    // ---- GRID & HEDGE SIMULATOR ----
+    function updateSimulator() {
+      const platform = el('selPlatform').value;
+      const digits = parseInt(el('selDigits').value, 10);
+      const balance = Math.max(1, parseFloat(el('inpBalance').value) || 5000);
+      const initLot = Math.max(0.01, parseFloat(el('inpInitLot').value) || 0.01);
+      const mode = parseInt(el('selLotMode').value, 10);
+      const step = Math.max(0.01, parseFloat(el('inpStepLot').value) || 0.01);
+      const maxOrders = Math.max(1, Math.min(20, parseInt(el('inpMaxOrders').value, 10) || 4));
+      const gridDist = Math.max(0.1, parseFloat(el('inpGridDist').value) || 3.0);
+      const tpDist = Math.max(0.1, parseFloat(el('inpTpDist').value) || 3.0);
+
+      const orders = [];
+      let totalLots = 0;
+      for (let i = 0; i < maxOrders; i++) {
+        let lot = initLot;
+        if (mode === 0) lot = initLot + i * step;
+        else if (mode === 1) lot = initLot * Math.pow(step, i);
+        lot = Math.round(lot * 100) / 100;
+        totalLots = Math.round((totalLots + lot) * 100) / 100;
+        const move = i * gridDist;
+        orders.push({ num: i + 1, lot, totalLots, move });
+      }
+
+      const maxMove = (maxOrders - 1) * gridDist;
+      let totalDrawdown = 0;
+      el('simTableBody').innerHTML = orders.map(o => {
+        const floatUsd = -o.lot * 100 * (maxMove - o.move);
+        totalDrawdown += Math.abs(floatUsd);
+        const moveStr = o.move === 0 ? '-$0.00' : `-$${o.move.toFixed(2)}`;
+        return `<tr class="border-b border-white/5">
+          <td class="py-1.5 text-slate-300">#${o.num}</td>
+          <td class="py-1.5 text-slate-200">${o.lot.toFixed(2)}</td>
+          <td class="py-1.5 text-slate-200">${o.totalLots.toFixed(2)}</td>
+          <td class="py-1.5 text-rose-400">${moveStr}</td>
+          <td class="py-1.5 text-right text-rose-400">${floatUsd.toFixed(2)}</td>
+        </tr>`;
+      }).join('');
+
+      const ddPct = (totalDrawdown / balance) * 100;
+      const autoHedge = Math.round((totalLots + 0.01) * 100) / 100;
+      el('simSummary').innerHTML = `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold mono mr-1">${platform}</span> Max Basket: <strong class="text-white">${totalLots.toFixed(2)} lots</strong> | Drawdown at Grid #${maxOrders}: <strong class="text-rose-400">$${totalDrawdown.toFixed(2)} (${ddPct.toFixed(1)}%)</strong> | Auto Hedge: <strong class="text-amber-300">${autoHedge.toFixed(2)} lots</strong>`;
+
+      const mult = digits === 3 ? 1000 : 100;
+      const modeName = mode === 0 ? 'LOT_ADDITIVE (0)' : mode === 1 ? 'LOT_MULTIPLICATIVE (1)' : 'LOT_FIXED (2)';
+      const stepLine = mode === 1 ? `InpLotMultiplier=${step}` : `InpLotStepAdd=${step.toFixed(2)}`;
+      const gridPts = Math.round(gridDist * mult);
+      const singleTpPts = Math.round(tpDist * mult);
+      const basketTpPts = Math.round(tpDist * mult * 0.67);
+      const hedgeTrigger = Math.round(balance * 0.01);
+
+      el('txtEaSettings').value = `// ${platform} Settings for Any (${digits}-digit Gold)
+InpInitialLot=${initLot.toFixed(2)}
+InpLotMode=${modeName}
+${stepLine}
+InpMaxGridOrders=${maxOrders}
+InpGridStepPoints=${gridPts}
+InpSingleTPPoints=${singleTpPts}
+InpBasketTPPoints=${basketTpPts}
+InpHedgeTriggerUSD=${hedgeTrigger}`;
+
+      saveAll();
+    }
+
+    function copyEaSettings() {
+      navigator.clipboard.writeText(el('txtEaSettings').value).then(() => {
+        showToast('EA Settings Copied!');
+        logBeast('Copied EA settings to clipboard.');
+      }).catch(() => {
+        el('txtEaSettings').select();
+        document.execCommand('copy');
+        showToast('EA Settings Copied!');
+      });
+    }
+
+    // ---- WALLPAPER UPLOAD ----
+    el('inpWallpaperUpload').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        localStorage.setItem('beast_wallpaper', ev.target.result);
+        el('customWallpaperImg').src = ev.target.result;
+        el('customWallpaperImg').classList.remove('hidden');
+        el('defaultBeastSvg').classList.add('hidden');
+        el('btnResetWallpaper').classList.remove('hidden');
+        showToast('Beast Wallpaper Updated!');
+      };
+      r.readAsDataURL(f);
+    });
+
+    function resetWallpaper() {
+      localStorage.removeItem('beast_wallpaper');
+      el('customWallpaperImg').classList.add('hidden');
+      el('defaultBeastSvg').classList.remove('hidden');
+      el('btnResetWallpaper').classList.add('hidden');
+    }
+
+    // ---- SAVE & LOAD ALL SETTINGS ----
+    const FIELD_IDS = ['inpMtLogin','inpMtPassword','inpMtServer','selBridgeMode','selPlatform','selDigits','inpBrokerName','inpBalance','inpInitLot','selLotMode','inpStepLot','inpMaxOrders','inpGridDist','inpTpDist','inpBridgeUrl','inpBridgeToken','selVoiceInterval'];
+
+    function saveAll() {
+      const data = {};
+      FIELD_IDS.forEach(id => { data[id] = el(id).value; });
+      localStorage.setItem('beast_cfg', JSON.stringify(data));
+      scheduleOvertimeTalk();
+    }
+
+    function initApp() {
+      const saved = JSON.parse(localStorage.getItem('beast_cfg') || 'null');
+      if (saved) {
+        FIELD_IDS.forEach(id => { if (saved[id] !== undefined && el(id)) el(id).value = saved[id]; });
+      }
+      const wp = localStorage.getItem('beast_wallpaper');
+      if (wp) {
+        el('customWallpaperImg').src = wp;
+        el('customWallpaperImg').classList.remove('hidden');
+        el('defaultBeastSvg').classList.add('hidden');
+        el('btnResetWallpaper').classList.remove('hidden');
+      }
+      el('btnVoiceToggle').textContent = voiceEnabled ? '🔊' : '🔇';
+      el('lblBeastGreeting').textContent = getGreetingMessage();
+      updateSimulator();
+      updateStateUI();
+      if (el('inpMtLogin').value.trim()) {
+        el('hdrMtBadge').textContent = `MT: ${el('inpMtLogin').value.trim()}`;
+      }
+      document.body.addEventListener('click', () => beastSpeakGreeting(false), { once: true });
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
