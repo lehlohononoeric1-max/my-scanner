@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>BEAST — Eric's Deriv &amp; Gold Grid Auto-Trader</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #070b14; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; padding-bottom: 88px; }
+    .card { background: #101726; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .inp { background: #080c16; border: 1px solid rgba(255, 255, 255, 0.14); color: #f8fafc; }
+    .inp:focus { outline: none; border-color: #f59e0b; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    @keyframes beastPulse { 0%, 100% { box-shadow: 0 0 24px rgba(245, 158, 11, 0.35); } 50% { box-shadow: 0 0 46px rgba(239, 68, 68, 0.65); } }
+    .beast-active { animation: beastPulse 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <div id="toast" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 border border-amber-500/50 text-xs font-bold text-amber-300 shadow-2xl"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#070b14]/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-md mx-auto px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span id="hdrDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span class="font-black tracking-wider text-sm text-amber-400 uppercase">BEAST</span>
+        <span id="hdrStateBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">STOPPED</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="hdrDerivBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">DERIV: OFFLINE</span>
+        <button onclick="toggleVoice()" id="btnVoiceToggle" class="px-2.5 py-1 rounded-full bg-white/10 text-xs font-bold">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-3">
+
+    <!-- ==================== PAGE 1: MAIN WALLPAPER ==================== -->
+    <section id="page-wallpaper" class="space-y-3.5">
+      <div onclick="beastSpeakGreeting(true)" class="card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer border-amber-500/30">
+        <div>
+          <div id="lblBeastGreeting" class="text-xs font-bold text-amber-300">Good morning, Eric! I am Beast.</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Tap anytime to hear Beast speak</div>
+        </div>
+        <span class="text-base">🔊</span>
+      </div>
+
+      <div id="beastWallpaperBox" class="relative rounded-3xl overflow-hidden border border-amber-500/30 bg-[#050811] min-h-[450px] flex flex-col justify-between p-5 shadow-2xl">
+        <img id="customWallpaperImg" class="hidden absolute inset-0 w-full h-full object-cover object-center opacity-80 pointer-events-none" />
+        <svg id="defaultBeastSvg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 460" fill="none">
+          <defs>
+            <radialGradient id="beastAura" cx="50%" cy="38%" r="55%">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.45"/>
+              <stop offset="55%" stop-color="#dc2626" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#050811" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#020617"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="460" fill="url(#beastAura)"/>
+          <path d="M90 130 C70 75, 95 40, 130 70 L150 115 Z" fill="url(#armor)" stroke="#f59e0b" stroke-width="1.5"/>
+          <path d="M270 130 C290 75, 265 40, 230 70 L210 115 Z" fill="url(#armor)" stroke="#f59e0b" stroke-width="1.5"/>
+          <path d="M115 140 L180 95 L245 140 L232 230 L180 268 L128 230 Z" fill="url(#armor)" stroke="#64748b" stroke-width="1.5"/>
+          <path d="M135 162 L168 174 L162 184 L133 172 Z" fill="#f59e0b"/>
+          <path d="M225 162 L192 174 L198 184 L227 172 Z" fill="#f59e0b"/>
+          <path d="M150 228 L162 248 L172 230 M188 230 L198 248 L210 228" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/95 pointer-events-none"></div>
+
+        <div class="relative z-10 flex items-center justify-between text-[11px]">
+          <span class="px-3 py-1 rounded-full bg-black/70 border border-amber-500/40 text-amber-300 font-bold">MA50/100 GRID • DERIV</span>
+          <div class="flex gap-1.5">
+            <label class="px-2.5 py-1 rounded-full bg-black/70 border border-white/20 text-white font-semibold cursor-pointer">
+              🖼️ Wallpaper
+              <input id="inpWallpaperUpload" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button onclick="resetWallpaper()" id="btnResetWallpaper" class="hidden px-2 py-1 rounded-full bg-black/70 border border-white/20 text-slate-300">✕</button>
+          </div>
+        </div>
+
+        <div class="relative z-10 text-center space-y-3 pt-28">
+          <div>
+            <h1 class="text-3xl font-black tracking-widest uppercase text-amber-400 drop-shadow-lg">BEAST</h1>
+            <p class="text-xs text-slate-200">Eric's Phone Auto-Trading Robot</p>
+            <div id="lblWallpaperStatus" class="text-[11px] text-slate-300 mt-1 mono">Status: STOPPED • Tap START to trade</div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="startBeast()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">▶ START</button>
+            <button onclick="pauseBeast()" class="py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">⏸ PAUSE</button>
+            <button onclick="stopBeast()" class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">■ STOP</button>
+          </div>
+
+          <button onclick="switchPage('trading')" class="w-full py-2.5 rounded-2xl bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg active:scale-95 transition">
+            Open Trading Console →
+          </button>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-3.5 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-amber-400">🎙️ Beast Voice Check-Ins (Talk Over Time)</span>
+          <button onclick="beastSpeakStatus()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold text-[11px]">Talk Now</button>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-300 text-[11px]">Speak updates automatically while running:</span>
+          <select id="selVoiceInterval" onchange="saveAll()" class="inp rounded-lg px-2 py-1.5 text-xs font-bold">
+            <option value="60000">Every 1 min</option>
+            <option value="300000" selected>Every 5 min</option>
+            <option value="900000">Every 15 min</option>
+            <option value="0">Manual Only</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: TRADING CONSOLE ==================== -->
+    <section id="page-trading" class="hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-extrabold text-amber-400">BEAST Auto-Trading Console</h2>
+        <p class="text-xs text-slate-400">100% Free Phone Auto-Trading (Deriv New &amp; Legacy API)</p>
+      </div>
+
+      <!-- Robot Controls (START / PAUSE / STOP) -->
+      <div class="card rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-200">Beast Robot Control</span>
+          <span id="lblTradingRunState" class="mono text-[11px] font-bold text-slate-400">STOPPED</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="startBeast()" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▶ START</button>
+          <button onclick="pauseBeast()" class="py-2.5 rounded-xl bg-blue-600 text-white font-extrabold text-xs">⏸ PAUSE</button>
+          <button onclick="stopBeast()" class="py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">■ STOP</button>
+        </div>
+      </div>
+
+      <!-- A. FREE DERIV PHONE AUTO-TRADING -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs border-amber-500/40">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-amber-400">⚡ Free Phone Auto-Trading (Deriv API)</h3>
+          <span id="derivConnPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300">OFFLINE</span>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Deriv Token (PAT from home.deriv.com or Legacy)</label>
+          <input id="inpDerivToken" type="password" placeholder="Paste pat_... token here" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Deriv App ID (for PAT)</label>
+            <input id="inpDerivAppId" type="text" placeholder="From developers.deriv.com" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Account Mode</label>
+            <select id="selDerivAccountMode" onchange="saveAll()" class="w-full inp rounded-xl px-3 py-2 font-bold">
+              <option value="demo">Demo Account</option>
+              <option value="real">Real Account</option>
+            </select>
+          </div>
+        </div>
+
+        <button onclick="connectDeriv()" id="btnConnectDeriv" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold uppercase tracking-wider">Connect Deriv Account (Free)</button>
+
+        <div id="derivAccountBox" class="hidden p-3 rounded-xl bg-[#080c16] border border-emerald-500/40 space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span id="lblDerivLoginId" class="mono font-bold text-emerald-300">DOT...</span>
+            <span id="lblDerivBalance" class="mono font-extrabold text-white text-sm">$0.00</span>
+          </div>
+          <div id="lblDerivTrendInfo" class="text-[11px] mono text-slate-300">Price: — • MA50: — • MA100: —</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Market / Symbol</label>
+            <select id="selDerivSymbol" onchange="onDerivSymbolChange()" class="w-full inp rounded-xl px-2.5 py-2 font-bold">
+              <option value="frxXAUUSD">Gold (XAU/USD • Mon–Fri)</option>
+              <option value="R_75">Volatility 75 (24/7)</option>
+              <option value="1HZ75V">Volatility 75 (1s • 24/7)</option>
+              <option value="R_100">Volatility 100 (24/7)</option>
+              <option value="1HZ100V">Volatility 100 (1s • 24/7)</option>
+              <option value="R_50">Volatility 50 (24/7)</option>
+              <option value="frxEURUSD">EUR/USD (Mon–Fri)</option>
+              <option value="cryBTCUSD">BTC/USD (24/7)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Timeframe</label>
+            <select id="selDerivTf" onchange="saveAll()" class="w-full inp rounded-xl px-2.5 py-2 font-bold">
+              <option value="60">M1 (1m)</option>
+              <option value="300" selected>M5 (5m)</option>
+              <option value="900">M15 (15m)</option>
+              <option value="3600">H1 (1h)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Stake per Trade ($)</label>
+            <input id="inpDerivStake" type="number" step="0.5" min="1" value="10" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Multiplier (×)</label>
+            <input id="inpDerivMult" type="number" step="10" min="1" value="100" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Take Profit ($)</label>
+            <input id="inpDerivTp" type="number" step="0.5" min="0" value="5" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono text-emerald-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Stop Loss ($)</label>
+            <input id="inpDerivSl" type="number" step="0.5" min="0" value="5" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono text-rose-300" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="openDerivMultiplier('MULTUP', Number(el('inpDerivStake').value)||10, 'Manual UP')" class="py-2 rounded-xl bg-emerald-600/80 text-white font-bold">▲ Buy UP Now</button>
+          <button onclick="openDerivMultiplier('MULTDOWN', Number(el('inpDerivStake').value)||10, 'Manual DOWN')" class="py-2 rounded-xl bg-rose-600/80 text-white font-bold">▼ Sell DOWN Now</button>
+        </div>
+        <button onclick="closeAllDerivTrades()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">Emergency Close All Open Trades</button>
+
+        <div class="p-2.5 rounded-xl bg-[#080c16] border border-white/10 text-[11px] text-slate-300 leading-relaxed">
+          <strong class="text-amber-300">Setup (`home.deriv.com`):</strong> Create token with <strong>Trade</strong> permission, then register a <strong>PAT</strong> app on <code>developers.deriv.com</code> to get your <strong>App ID</strong>.
+        </div>
+      </div>
+
+      <!-- Open Deriv Trades List -->
+      <div class="card rounded-2xl p-4 space-y-2 text-xs">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-white">Live Open Deriv Trades</h3>
+          <button onclick="refreshDerivPortfolio()" class="text-amber-400 font-bold">↻ Refresh</button>
+        </div>
+        <div id="derivOpenList" class="space-y-2 text-slate-400">Connect Deriv above to view and manage live trades.</div>
+      </div>
+
+      <!-- B. METATRADER ID & PASSWORD (FOR PC/VPS EA) -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">0. MetaTrader Login (ID &amp; Password)</h3>
+          <span id="mtConnStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">COMPANION</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">MetaTrader ID / Login</label>
+            <input id="inpMtLogin" type="text" inputmode="numeric" placeholder="e.g. 476534987" class="w-full inp rounded-xl px-3 py-2 mono" oninput="saveAll()" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">MetaTrader Password</label>
+            <input id="inpMtPassword" type="password" placeholder="••••••••" class="w-full inp rounded-xl px-3 py-2 mono" oninput="saveAll()" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Broker Server</label>
+          <input id="inpMtServer" type="text" value="Exness-MT5Real9" class="w-full inp rounded-xl px-3 py-2 mono" oninput="saveAll()" />
+        </div>
+        <button onclick="saveMtDetails()" class="w-full py-2 rounded-xl bg-white/10 text-white font-bold">Save MT4/MT5 Details</button>
+      </div>
+
+      <!-- 1. Broker & Account Setup -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs">
+        <h3 class="text-sm font-bold text-white">1. Broker &amp; Account Setup</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Platform</label>
+            <select id="selPlatform" onchange="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 font-semibold">
+              <option value="MT5">MetaTrader 5 (Hedging)</option>
+              <option value="MT4">MetaTrader 4 (Hedging)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Gold Digits (Broker)</label>
+            <select id="selDigits" onchange="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 font-semibold">
+              <option value="3">3 Digits (e.g. 3641.123)</option>
+              <option value="2">2 Digits (e.g. 3641.12)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Broker Name</label>
+            <input id="inpBrokerName" type="text" value="Exness Limited" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Account Balance ($)</label>
+            <input id="inpBalance" type="number" step="any" value="5000" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Grid & Hedge Simulator -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs">
+        <h3 class="text-sm font-bold text-white">2. Grid &amp; Hedge Simulator</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Initial Lot</label>
+            <input id="inpInitLot" type="number" step="0.01" value="0.01" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Lot Mode</label>
+            <select id="selLotMode" onchange="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 font-semibold">
+              <option value="0">Additive (+Step)</option>
+              <option value="1">Multiplicative (×Mult)</option>
+              <option value="2">Fixed Lot</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Step / Multiplier</label>
+            <input id="inpStepLot" type="number" step="0.01" value="0.01" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Max Grid Orders</label>
+            <input id="inpMaxOrders" type="number" min="1" max="20" value="4" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Grid Distance ($ Gold move)</label>
+            <input id="inpGridDist" type="number" step="0.1" value="3.0" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">TP Distance ($ Gold move)</label>
+            <input id="inpTpDist" type="number" step="0.1" value="3.0" oninput="updateSimulator()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+          </div>
+        </div>
+
+        <div id="simSummary" class="p-2.5 rounded-xl bg-[#080c16] border border-white/10 text-xs leading-relaxed"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-white/10 text-slate-400">
+                <th class="py-1.5">Order</th>
+                <th class="py-1.5">Lot</th>
+                <th class="py-1.5">Total Lots</th>
+                <th class="py-1.5">Move</th>
+                <th class="py-1.5 text-right">Est. Float $</th>
+              </tr>
+            </thead>
+            <tbody id="simTableBody" class="mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. Copy Settings to MT4 / MT5 EA -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs">
+        <h3 class="text-sm font-bold text-white">3. Copy Settings to MT4 / MT5 EA</h3>
+        <textarea id="txtEaSettings" rows="9" readonly class="w-full inp rounded-xl p-3 mono text-xs text-slate-200 leading-relaxed"></textarea>
+        <button onclick="copyEaSettings()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Copy EA Settings</button>
+      </div>
+
+      <!-- Beast Live Activity Log -->
+      <div class="card rounded-2xl p-4 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Beast Log</h3>
+          <button onclick="el('beastLog').innerHTML=''" class="text-[11px] text-slate-400">Clear</button>
+        </div>
+        <div id="beastLog" class="bg-[#080c16] border border-white/10 rounded-xl p-2.5 mono text-[11px] text-slate-300 h-36 overflow-y-auto space-y-1">
+          <div>Beast initialized and ready for Eric.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-40 bg-[#0d1322]/95 backdrop-blur-md border border-white/10 rounded-2xl p-1.5 shadow-2xl">
+    <div class="grid grid-cols-2 gap-1.5">
+      <button id="nav-wallpaper" onclick="switchPage('wallpaper')" class="py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5">
+        <span>🖼️</span><span>Beast Wallpaper</span>
+      </button>
+      <button id="nav-trading" onclick="switchPage('trading')" class="py-2 rounded-xl text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5">
+        <span>📊</span><span>Trading</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    let beastState = 'STOPPED';
+    let voiceEnabled = localStorage.getItem('beast_voice') !== '0';
+    let voiceTimer = null, tradeLoopTimer = null, wakeLockObj = null;
+
+    let derivWs = null, derivReqId = 1, derivPending = new Map();
+    let derivAuthorized = false, derivCurrency = 'USD', derivBalance = 0, derivLoginId = '';
+    let allowedMultipliers = [], openContractsCache = [];
+
+    function derivCall(payload, timeoutMs = 10000) {
+      return new Promise((resolve, reject) => {
+        if (!derivWs || derivWs.readyState !== 1) return reject(new Error('Deriv not connected'));
+        const id = derivReqId++;
+        const timer = setTimeout(() => { derivPending.delete(id); reject(new Error('Deriv request timeout')); }, timeoutMs);
+        derivPending.set(id, { resolve, reject, timer });
+        derivWs.send(JSON.stringify({ ...payload, req_id: id }));
+      });
+    }
+
+    function openDerivSocket(wsUrl) {
+      return new Promise((resolve, reject) => {
+        derivWs = new WebSocket(wsUrl);
+        const t = setTimeout(() => reject(new Error('Connection timeout')), 9000);
+        derivWs.onopen = () => { clearTimeout(t); resolve(); };
+        derivWs.onerror = () => { clearTimeout(t); reject(new Error('WebSocket error')); };
+        derivWs.onmessage = (evt) => {
+          try {
+            const data = JSON.parse(evt.data);
+            if (data.msg_type === 'balance' && data.balance) {
+              derivBalance = Number(data.balance.balance);
+              el('lblDerivBalance').textContent = `${derivBalance.toFixed(2)} ${derivCurrency}`;
+            }
+            const reqId = data.req_id;
+            if (reqId && derivPending.has(reqId)) {
+              const p = derivPending.get(reqId);
+              clearTimeout(p.timer);
+              derivPending.delete(reqId);
+              if (data.error) p.reject(new Error(data.error.message || data.error.code));
+              else p.resolve(data);
+            }
+          } catch (e) {}
+        };
+        derivWs.onclose = () => {
+          derivAuthorized = false;
+          el('derivConnPill').textContent = 'OFFLINE';
+          el('derivConnPill').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300';
+          el('hdrDerivBadge').textContent = 'DERIV: OFFLINE';
+          el('hdrDerivBadge').className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        };
+      });
+    }
+
+    async function connectDeriv(silent = false) {
+      const token = el('inpDerivToken').value.trim();
+      const appId = el('inpDerivAppId').value.trim();
+      const wantType = el('selDerivAccountMode').value;
+      if (!token) { if (!silent) showToast('Paste your Deriv Token first'); return false; }
+      saveAll();
+      if (!silent) el('btnConnectDeriv').textContent = 'Connecting...';
+
+      try {
+        if (derivWs) { try { derivWs.close(); } catch (e) {} }
+        derivAuthorized = false;
+        const isPat = token.startsWith('pat_') || appId.length > 0;
+        let acctLabel = 'DEMO';
+
+        if (isPat) {
+          if (!appId) throw new Error('Enter your Deriv App ID from developers.deriv.com (PAT app type).');
+          const headers = { 'Authorization': `Bearer ${token}`, 'Deriv-App-ID': appId, 'Content-Type': 'application/json' };
+          const accRes = await fetch('https://api.derivws.com/trading/v1/options/accounts', { headers });
+          const accJson = await accRes.json();
+          if (!accRes.ok) throw new Error(accJson.errors?.[0]?.message || `HTTP ${accRes.status}`);
+
+          const accounts = Array.isArray(accJson.data) ? accJson.data : (accJson.data ? [accJson.data] : []);
+          const chosen = accounts.find(a => a.account_type === wantType) || accounts[0];
+          if (!chosen) throw new Error('No Options account found. Open Deriv Trader once to activate Demo.');
+
+          derivLoginId = chosen.account_id;
+          derivCurrency = chosen.currency || 'USD';
+          derivBalance = Number(chosen.balance || 0);
+          acctLabel = (chosen.account_type || wantType).toUpperCase();
+
+          const otpRes = await fetch(`https://api.derivws.com/trading/v1/options/accounts/${encodeURIComponent(derivLoginId)}/otp`, { method: 'POST', headers });
+          const otpJson = await otpRes.json();
+          if (!otpRes.ok || !otpJson.data?.url) throw new Error(otpJson.errors?.[0]?.message || 'Failed to get OTP WebSocket URL');
+
+          await openDerivSocket(otpJson.data.url);
+        } else {
+          await openDerivSocket('wss://ws.derivws.com/websockets/v3?app_id=1089');
+          const auth = await derivCall({ authorize: token });
+          derivLoginId = auth.authorize.loginid;
+          derivCurrency = auth.authorize.currency || 'USD';
+          derivBalance = Number(auth.authorize.balance || 0);
+          acctLabel = auth.authorize.is_virtual ? 'DEMO' : 'REAL';
+        }
+
+        derivAuthorized = true;
+        derivCall({ balance: 1, subscribe: 1 }).catch(() => {});
+
+        el('derivConnPill').textContent = 'CONNECTED';
+        el('derivConnPill').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+        el('hdrDerivBadge').textContent = `DERIV: ${derivLoginId}`;
+        el('hdrDerivBadge').className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        el('derivAccountBox').classList.remove('hidden');
+        el('lblDerivLoginId').textContent = `${derivLoginId} (${acctLabel})`;
+        el('lblDerivBalance').textContent = `${derivBalance.toFixed(2)} ${derivCurrency}`;
+
+        await loadSymbolMultipliers();
+        await refreshDerivPortfolio();
+        logBeast(`Connected Deriv ${derivLoginId} (${derivBalance.toFixed(2)} ${derivCurrency}).`);
+        if (!silent) speakText(`Eric, Deriv account ${derivLoginId} is connected with ${derivBalance.toFixed(0)} dollars.`);
+        return true;
+      } catch (e) {
+        logBeast(`Deriv error: ${e.message}`);
+        if (!silent) alert('Deriv Error: ' + e.message);
+        return false;
+      } finally {
+        el('btnConnectDeriv').textContent = 'Connect Deriv Account (Free)';
+      }
+    }
+
+    async function loadSymbolMultipliers() {
+      if (!derivAuthorized) return;
+      const sym = el('selDerivSymbol').value;
+      try {
+        const res = await derivCall({ contracts_for: sym, currency: derivCurrency, product_type: 'multipliers' });
+        const multContract = (res.contracts_for?.available || []).find(c => c.contract_type === 'MULTUP' && Array.isArray(c.multiplier_range));
+        allowedMultipliers = multContract ? multContract.multiplier_range : [];
+        if (allowedMultipliers.length) {
+          const cur = Number(el('inpDerivMult').value) || 100;
+          if (!allowedMultipliers.includes(cur)) {
+            const closest = allowedMultipliers.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a);
+            el('inpDerivMult').value = closest;
+            saveAll();
+          }
+        }
+      } catch (e) { allowedMultipliers = []; }
+    }
+
+    async function onDerivSymbolChange() { saveAll(); await loadSymbolMultipliers(); }
+
+    function getValidMultiplier() {
+      const req = Number(el('inpDerivMult').value) || 100;
+      if (!allowedMultipliers.length || allowedMultipliers.includes(req)) return req;
+      return allowedMultipliers.reduce((a, b) => Math.abs(b - req) < Math.abs(a - req) ? b : a);
+    }
+
+    async function openDerivMultiplier(contractType, stakeUsd, reason) {
+      if (!derivAuthorized) { showToast('Connect Deriv first'); return null; }
+      const sym = el('selDerivSymbol').value;
+      const stake = Math.max(1, Number(stakeUsd) || 10);
+      const mult = getValidMultiplier();
+      const tp = Number(el('inpDerivTp').value) || 0;
+      const slRaw = Number(el('inpDerivSl').value) || 0;
+      const sl = slRaw > 0 ? Math.min(slRaw, Number((stake * 0.95).toFixed(2))) : 0;
+
+      const limitOrder = {};
+      if (tp > 0) limitOrder.take_profit = tp;
+      if (sl > 0) limitOrder.stop_loss = sl;
+
+      const req = { proposal: 1, amount: stake, basis: 'stake', contract_type: contractType, currency: derivCurrency, multiplier: mult, symbol: sym };
+      if (Object.keys(limitOrder).length) req.limit_order = limitOrder;
+
+      let prop;
+      try { prop = await derivCall(req); }
+      catch (err) {
+        if (/underlying_symbol|symbol/i.test(err.message)) { delete req.symbol; req.underlying_symbol = sym; prop = await derivCall(req); }
+        else throw err;
+      }
+
+      const buyRes = await derivCall({ buy: prop.proposal.id, price: Number(prop.proposal.ask_price || stake) });
+      const b = buyRes.buy;
+      if (b.balance_after !== undefined) {
+        derivBalance = Number(b.balance_after);
+        el('lblDerivBalance').textContent = `${derivBalance.toFixed(2)} ${derivCurrency}`;
+      }
+      logBeast(`🔥 OPENED ${contractType === 'MULTUP' ? 'BUY UP' : 'SELL DOWN'} ${sym} $${stake} (×${mult}) [${reason}] • ID ${b.contract_id}`);
+      speakText(`Eric, Beast opened a ${contractType === 'MULTUP' ? 'buy' : 'sell'} trade on ${sym === 'frxXAUUSD' ? 'Gold' : sym}.`);
+      await refreshDerivPortfolio();
+      return b;
+    }
+
+    async function refreshDerivPortfolio() {
+      if (!derivAuthorized) return;
+      try {
+        const pf = await derivCall({ portfolio: 1 });
+        const list = (pf.portfolio?.contracts || []).filter(c => c.contract_type === 'MULTUP' || c.contract_type === 'MULTDOWN');
+        const detailed = await Promise.all(list.map(async c => {
+          try { const d = await derivCall({ proposal_open_contract: 1, contract_id: c.contract_id }); return d.proposal_open_contract || c; }
+          catch (e) { return c; }
+        }));
+        openContractsCache = detailed;
+        el('derivOpenList').innerHTML = detailed.length ? detailed.map(c => {
+          const pnl = Number(c.profit || 0), isUp = c.contract_type === 'MULTUP';
+          return `<div class="p-2.5 rounded-xl bg-[#080c16] border border-white/10 flex justify-between items-center">
+            <div><div class="mono font-bold text-white">${c.underlying || c.symbol || ''} <span class="${isUp ? 'text-emerald-400' : 'text-rose-400'}">${isUp ? 'UP' : 'DOWN'}</span> $${Number(c.buy_price || 0).toFixed(2)}</div><div class="text-[10px] text-slate-400 mono">Entry: ${c.entry_spot || '—'} • Now: ${c.current_spot || '—'}</div></div>
+            <div class="text-right space-y-1"><div class="mono font-bold ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}</div><button onclick="closeDerivTrade('${c.contract_id}')" class="px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">Close</button></div>
+          </div>`;
+        }).join('') : '<div class="text-slate-500">No open Deriv trades.</div>';
+      } catch (e) {}
+    }
+
+    async function closeDerivTrade(contractId) {
+      if (!derivAuthorized) return;
+      try { await derivCall({ sell: Number(contractId), price: 0 }); logBeast(`Closed trade ${contractId}.`); showToast('Trade Closed'); await refreshDerivPortfolio(); }
+      catch (e) { alert('Close Error: ' + e.message); }
+    }
+
+    async function closeAllDerivTrades() {
+      if (!derivAuthorized) return showToast('Deriv offline');
+      if (!openContractsCache.length) return showToast('No open trades');
+      if (!confirm(`Close all ${openContractsCache.length} open Deriv trade(s)?`)) return;
+      for (const c of openContractsCache) { try { await derivCall({ sell: Number(c.contract_id), price: 0 }); } catch (e) {} }
+      logBeast('🛑 Emergency Close All executed on Deriv.');
+      speakText('Eric, Beast closed all open trades.');
+      await refreshDerivPortfolio();
+    }
+
+    function calcSMA(arr, len) {
+      if (arr.length < len) return arr.reduce((a, b) => a + b, 0) / arr.length;
+      return arr.slice(-len).reduce((a, b) => a + b, 0) / len;
+    }
+
+    async function runBeastTradingCycle() {
+      if (beastState !== 'RUNNING') return;
+      if (!derivAuthorized) {
+        const ok = el('inpDerivToken').value.trim() ? await connectDeriv(true) : false;
+        if (!ok) { logBeast('Waiting for Deriv connection...'); return; }
+      }
+      const sym = el('selDerivSymbol').value, gran = Number(el('selDerivTf').value) || 300;
+      const maxOrders = Math.max(1, parseInt(el('inpMaxOrders').value, 10) || 4);
+      const baseStake = Math.max(1, Number(el('inpDerivStake').value) || 10);
+      const lotMode = parseInt(el('selLotMode').value, 10);
+      const stepPct = Math.max(0.1, Number(el('inpGridDist').value) || 3.0);
+      const hedgeTriggerUsd = Math.max(1, Number(el('inpBalance').value || 5000) * 0.01);
+
+      try {
+        await refreshDerivPortfolio();
+        const hist = await derivCall({ ticks_history: sym, adjust_start_time: 1, count: 120, end: 'latest', granularity: gran, style: 'candles' });
+        const candles = hist.candles || [];
+        if (candles.length < 100) { logBeast(`Waiting for more ${sym} candles...`); return; }
+
+        const closes = candles.map(c => Number(c.close)), price = closes[closes.length - 1];
+        const ma50 = calcSMA(closes, 50), ma100 = calcSMA(closes, 100);
+        const trend = (price > ma50 && ma50 > ma100) ? 'MULTUP' : (price < ma50 && ma50 < ma100) ? 'MULTDOWN' : 'WAIT';
+        el('lblDerivTrendInfo').textContent = `${sym} ${price} | MA50: ${ma50.toFixed(2)} | MA100: ${ma100.toFixed(2)} (${trend === 'MULTUP' ? 'BULL' : trend === 'MULTDOWN' ? 'BEAR' : 'FLAT'})`;
+
+        const symTrades = openContractsCache.filter(c => (c.underlying || c.symbol) === sym);
+        const totalPnl = symTrades.reduce((s, c) => s + Number(c.profit || 0), 0);
+
+        const hasOpposite = symTrades.some(c => c.contract_type !== trend);
+        if (symTrades.length > 0 && totalPnl <= -hedgeTriggerUsd && !hasOpposite) {
+          const hedgeType = symTrades[0].contract_type === 'MULTUP' ? 'MULTDOWN' : 'MULTUP';
+          await openDerivMultiplier(hedgeType, baseStake, `Auto-Hedge @ -$${Math.abs(totalPnl).toFixed(2)}`);
+          return;
+        }
+        if (symTrades.length === 0) {
+          if (trend === 'WAIT') { logBeast(`${sym}: Waiting for MA50/100 alignment.`); return; }
+          await openDerivMultiplier(trend, baseStake, 'MA50/100 Trend Entry');
+          return;
+        }
+        const sameDir = symTrades.filter(c => c.contract_type === (trend === 'WAIT' ? symTrades[0].contract_type : trend));
+        if (sameDir.length > 0 && symTrades.length < maxOrders) {
+          const last = sameDir[sameDir.length - 1], entrySpot = Number(last.entry_spot || 0), isUp = last.contract_type === 'MULTUP';
+          const moveDist = sym === 'frxXAUUSD' ? stepPct : Math.max(entrySpot * 0.002, stepPct);
+          const adverseMove = isUp ? (entrySpot - price) : (price - entrySpot);
+          if (entrySpot > 0 && adverseMove >= moveDist) {
+            const idx = sameDir.length;
+            let nextStake = baseStake;
+            if (lotMode === 0) nextStake = baseStake + idx * (baseStake * 0.5);
+            else if (lotMode === 1) nextStake = baseStake * Math.pow(1.5, idx);
+            await openDerivMultiplier(last.contract_type, Math.round(nextStake * 100) / 100, `Grid #${idx + 1}`);
+          }
+        }
+      } catch (e) { logBeast(`${sym} cycle err: ${e.message}`); }
+    }
+
+    function switchPage(page) {
+      el('page-wallpaper').classList.toggle('hidden', page !== 'wallpaper');
+      el('page-trading').classList.toggle('hidden', page !== 'trading');
+      el('nav-wallpaper').className = page === 'wallpaper' ? 'py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5' : 'py-2 rounded-xl text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5';
+      el('nav-trading').className = page === 'trading' ? 'py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5' : 'py-2 rounded-xl text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(msg) { const t = el('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(window._bt); window._bt = setTimeout(() => t.classList.add('hidden'), 2400); }
+    function logBeast(msg) { const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Johannesburg', hour12: false }); el('beastLog').innerHTML = `<div><span class="text-amber-400">[${time}]</span> ${msg}</div>` + el('beastLog').innerHTML; }
+
+    function getSastHour() {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Johannesburg', hour: '2-digit', hour12: false }).formatToParts(new Date());
+      return parseInt(parts.find(p => p.type === 'hour')?.value || '12', 10);
+    }
+    function getGreetingMessage() {
+      const h = getSastHour();
+      return `${h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening'}, Eric! I am Beast, your auto-trading assistant.`;
+    }
+    function speakText(text, force = false) {
+      if ((!voiceEnabled && !force) || !('speechSynthesis' in window) || !text) return;
+      try { window.speechSynthesis.cancel(); setTimeout(() => { const u = new SpeechSynthesisUtterance(text); u.rate = 0.98; window.speechSynthesis.speak(u); }, 60); } catch (e) {}
+    }
+    function beastSpeakGreeting(force = false) { const msg = getGreetingMessage(); el('lblBeastGreeting').textContent = msg; speakText(msg, force); }
+    function beastSpeakStatus() {
+      const sym = el('selDerivSymbol').value;
+      const msg = derivAuthorized ? `Eric, this is Beast. Status is ${beastState}. Deriv balance is ${derivBalance.toFixed(0)} dollars with ${openContractsCache.length} open trades on ${sym}.` : `Eric, this is Beast. Status is ${beastState}. Paste your Deriv token and App ID on the Trading page.`;
+      logBeast(`🎙️ Spoke status (${beastState}).`); speakText(msg, true);
+    }
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled; localStorage.setItem('beast_voice', voiceEnabled ? '1' : '0');
+      el('btnVoiceToggle').textContent = voiceEnabled ? '🔊' : '🔇';
+      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      else speakText('Eric, Beast voice is active.', true);
+    }
+    function scheduleOvertimeTalk() {
+      if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
+      const ms = parseInt(el('selVoiceInterval').value || '0', 10);
+      if (beastState === 'RUNNING' && ms > 0) {
+        voiceTimer = setInterval(() => {
+          if (beastState === 'RUNNING') {
+            const pnl = openContractsCache.reduce((s, c) => s + Number(c.profit || 0), 0);
+            const msg = derivAuthorized ? `Eric, Beast checking in. Balance ${derivBalance.toFixed(0)} dollars, open trades ${openContractsCache.length}, profit ${pnl.toFixed(2)} dollars.` : `Eric, Beast checking in and watching the market.`;
+            logBeast('🎙️ Periodic Beast check-in.'); speakText(msg);
+          }
+        }, ms);
+      }
+    }
+
+    function updateStateUI() {
+      el('hdrStateBadge').textContent = beastState; el('lblTradingRunState').textContent = beastState;
+      const box = el('beastWallpaperBox');
+      if (beastState === 'RUNNING') {
+        el('hdrDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+        el('hdrStateBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+        el('lblWallpaperStatus').textContent = 'Status: RUNNING • Beast auto-trading'; box.classList.add('beast-active');
+      } else if (beastState === 'PAUSED') {
+        el('hdrDot').className = 'w-2.5 h-2.5 rounded-full bg-blue-400';
+        el('hdrStateBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300';
+        el('lblWallpaperStatus').textContent = 'Status: PAUSED • New entries paused'; box.classList.remove('beast-active');
+      } else {
+        el('hdrDot').className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        el('hdrStateBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300';
+        el('lblWallpaperStatus').textContent = 'Status: STOPPED • Tap START to trade'; box.classList.remove('beast-active');
+      }
+      scheduleOvertimeTalk();
+    }
+
+    async function requestWake() { try { if ('wakeLock' in navigator && !wakeLockObj) wakeLockObj = await navigator.wakeLock.request('screen'); } catch (e) {} }
+    function startBeast() {
+      beastState = 'RUNNING'; updateStateUI(); requestWake(); logBeast('▶ Beast STARTED.'); showToast('Beast Started');
+      speakText('Eric, Beast is now started and scanning for trades.');
+      if (!tradeLoopTimer) { runBeastTradingCycle(); tradeLoopTimer = setInterval(runBeastTradingCycle, 15000); }
+    }
+    function pauseBeast() { beastState = 'PAUSED'; updateStateUI(); logBeast('⏸ Beast PAUSED.'); showToast('Beast Paused'); speakText('Eric, Beast has paused new entries.'); }
+    function stopBeast() {
+      beastState = 'STOPPED';
+      if (tradeLoopTimer) { clearInterval(tradeLoopTimer); tradeLoopTimer = null; }
+      if (wakeLockObj) { try { wakeLockObj.release(); } catch (e) {} wakeLockObj = null; }
+      updateStateUI(); logBeast('■ Beast STOPPED.'); showToast('Beast Stopped'); speakText('Eric, Beast is now stopped.');
+    }
+    function saveMtDetails() { saveAll(); const login = el('inpMtLogin').value.trim(); el('mtConnStatusPill').textContent = login ? `SAVED (${login})` : 'COMPANION'; showToast('MetaTrader Details Saved'); }
+
+    function updateSimulator() {
+      const platform = el('selPlatform').value, digits = parseInt(el('selDigits').value, 10);
+      const balance = Math.max(1, parseFloat(el('inpBalance').value) || 5000), initLot = Math.max(0.01, parseFloat(el('inpInitLot').value) || 0.01);
+      const mode = parseInt(el('selLotMode').value, 10), step = Math.max(0.01, parseFloat(el('inpStepLot').value) || 0.01);
+      const maxOrders = Math.max(1, Math.min(20, parseInt(el('inpMaxOrders').value, 10) || 4)), gridDist = Math.max(0.1, parseFloat(el('inpGridDist').value) || 3.0), tpDist = Math.max(0.1, parseFloat(el('inpTpDist').value) || 3.0);
+
+      const orders = []; let totalLots = 0;
+      for (let i = 0; i < maxOrders; i++) {
+        let lot = initLot;
+        if (mode === 0) lot = initLot + i * step;
+        else if (mode === 1) lot = initLot * Math.pow(step, i);
+        lot = Math.round(lot * 100) / 100; totalLots = Math.round((totalLots + lot) * 100) / 100;
+        orders.push({ num: i + 1, lot, totalLots, move: i * gridDist });
+      }
+      const maxMove = (maxOrders - 1) * gridDist; let totalDrawdown = 0;
+      el('simTableBody').innerHTML = orders.map(o => {
+        const floatUsd = -o.lot * 100 * (maxMove - o.move); totalDrawdown += Math.abs(floatUsd);
+        return `<tr class="border-b border-white/5"><td class="py-1.5 text-slate-300">#${o.num}</td><td class="py-1.5 text-slate-200">${o.lot.toFixed(2)}</td><td class="py-1.5 text-slate-200">${o.totalLots.toFixed(2)}</td><td class="py-1.5 text-rose-400">${o.move === 0 ? '-$0.00' : `-$${o.move.toFixed(2)}`}</td><td class="py-1.5 text-right text-rose-400">${floatUsd.toFixed(2)}</td></tr>`;
+      }).join('');
+      const ddPct = (totalDrawdown / balance) * 100, autoHedge = Math.round((totalLots + 0.01) * 100) / 100;
+      el('simSummary').innerHTML = `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold mono mr-1">${platform}</span> Max Basket: <strong class="text-white">${totalLots.toFixed(2)} lots</strong> | Drawdown at Grid #${maxOrders}: <strong class="text-rose-400">$${totalDrawdown.toFixed(2)} (${ddPct.toFixed(1)}%)</strong> | Auto Hedge: <strong class="text-amber-300">${autoHedge.toFixed(2)} lots</strong>`;
+
+      const mult = digits === 3 ? 1000 : 100, modeName = mode === 0 ? 'LOT_ADDITIVE (0)' : mode === 1 ? 'LOT_MULTIPLICATIVE (1)' : 'LOT_FIXED (2)';
+      el('txtEaSettings').value = `// ${platform} Settings for Any (${digits}-digit Gold)\nInpInitialLot=${initLot.toFixed(2)}\nInpLotMode=${modeName}\n${mode === 1 ? `InpLotMultiplier=${step}` : `InpLotStepAdd=${step.toFixed(2)}`}\nInpMaxGridOrders=${maxOrders}\nInpGridStepPoints=${Math.round(gridDist * mult)}\nInpSingleTPPoints=${Math.round(tpDist * mult)}\nInpBasketTPPoints=${Math.round(tpDist * mult * 0.67)}\nInpHedgeTriggerUSD=${Math.round(balance * 0.01)}`;
+      saveAll();
+    }
+
+    function copyEaSettings() { navigator.clipboard.writeText(el('txtEaSettings').value).then(() => showToast('EA Settings Copied!')).catch(() => { el('txtEaSettings').select(); document.execCommand('copy'); showToast('EA Settings Copied!'); }); }
+    el('inpWallpaperUpload').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = (ev) => { localStorage.setItem('beast_wallpaper', ev.target.result); el('customWallpaperImg').src = ev.target.result; el('customWallpaperImg').classList.remove('hidden'); el('defaultBeastSvg').classList.add('hidden'); el('btnResetWallpaper').classList.remove('hidden'); showToast('Beast Wallpaper Updated!'); };
+      r.readAsDataURL(f);
+    });
+    function resetWallpaper() { localStorage.removeItem('beast_wallpaper'); el('customWallpaperImg').classList.add('hidden'); el('defaultBeastSvg').classList.remove('hidden'); el('btnResetWallpaper').classList.add('hidden'); }
+
+    const FIELD_IDS = ['inpDerivToken','inpDerivAppId','selDerivAccountMode','selDerivSymbol','selDerivTf','inpDerivStake','inpDerivMult','inpDerivTp','inpDerivSl','inpMtLogin','inpMtPassword','inpMtServer','selPlatform','selDigits','inpBrokerName','inpBalance','inpInitLot','selLotMode','inpStepLot','inpMaxOrders','inpGridDist','inpTpDist','selVoiceInterval'];
+    function saveAll() { const data = {}; FIELD_IDS.forEach(id => { if (el(id)) data[id] = el(id).value; }); localStorage.setItem('beast_cfg', JSON.stringify(data)); scheduleOvertimeTalk(); }
+    function initApp() {
+      const saved = JSON.parse(localStorage.getItem('beast_cfg') || 'null');
+      if (saved) FIELD_IDS.forEach(id => { if (saved[id] !== undefined && el(id)) el(id).value = saved[id]; });
+      const wp = localStorage.getItem('beast_wallpaper');
+      if (wp) { el('customWallpaperImg').src = wp; el('customWallpaperImg').classList.remove('hidden'); el('defaultBeastSvg').classList.add('hidden'); el('btnResetWallpaper').classList.remove('hidden'); }
+      el('btnVoiceToggle').textContent = voiceEnabled ? '🔊' : '🔇';
+      el('lblBeastGreeting').textContent = getGreetingMessage();
+      updateSimulator(); updateStateUI();
+      document.body.addEventListener('click', () => beastSpeakGreeting(false), { once: true });
+      if (el('inpDerivToken').value.trim()) connectDeriv(true);
+    }
+    initApp();
+  </script>
+</body>
+</html>
