@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ef4444" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Villain Pro — Eric's AI Robot &amp; Scanner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://unpkg.com/metaapi.cloud-sdk"></script>
+  <style>
+    :root{--pv-accent:#ef4444;--pv-rgb:239,68,68}
+    body{background:#050507 radial-gradient(circle at 50% 0%,rgba(var(--pv-rgb),.14),transparent 45%);color:#f1f5f9;font-family:Inter,system-ui,sans-serif;padding-bottom:110px}
+    .mono{font-family:'Roboto Mono',monospace}.pv-text{color:var(--pv-accent)}.pv-bg{background:var(--pv-accent)}.pv-border{border-color:rgba(var(--pv-rgb),.55)}
+    .pv-glow{box-shadow:0 0 36px rgba(var(--pv-rgb),.32),inset 0 0 20px rgba(var(--pv-rgb),.1)}
+    .pv-card{background:rgba(12,13,18,.88);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(16px)}
+    .pv-glass-nav{background:rgba(10,12,18,.94);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px rgba(0,0,0,.75)}
+    @keyframes laserSweep{0%,100%{top:4%;opacity:.9}50%{top:92%;opacity:1}}
+    .laser-line{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--pv-accent),#fff,var(--pv-accent),transparent);box-shadow:0 0 18px 4px rgba(var(--pv-rgb),.85);animation:laserSweep 1.6s ease-in-out infinite}
+    @keyframes pulseRing{0%,100%{box-shadow:0 0 25px rgba(var(--pv-rgb),.55)}50%{box-shadow:0 0 55px rgba(var(--pv-rgb),.95)}}
+    .bot-active-ring{animation:pulseRing 2s infinite}
+  </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden">
+  <div id="toastBox" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-32px)] max-w-sm pv-card pv-border rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5">
+    <span class="w-2.5 h-2.5 rounded-full pv-bg shrink-0"></span><div><div id="toastTitle" class="text-xs font-bold"></div><div id="toastSub" class="text-[11px] text-slate-300"></div></div>
+  </div>
+  <header class="sticky top-0 z-30 bg-[#050507]/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-md mx-auto px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full pv-bg"></span><span class="text-sm font-black italic tracking-wider uppercase brand-name-text">VILLAIN PRO</span></div>
+      <div class="flex items-center gap-2"><span id="hdrConnPill" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/5 border border-white/10 text-slate-300">● OFFLINE</span><button onclick="openAiModal()" class="px-2.5 py-1 rounded-full bg-white/5 border pv-border text-[11px] font-bold">🎙️ AI</button></div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-3">
+    <section id="tab-home" class="space-y-3">
+      <div onclick="speakGreeting(true)" class="pv-card pv-border rounded-2xl px-4 py-2.5 flex items-center justify-between cursor-pointer">
+        <div><div id="lblGreetingBanner" class="text-xs font-bold">Villain is online.</div><div class="text-[10px] text-slate-400">Tap for voice briefing</div></div><span class="text-sm pv-text">🔊</span>
+      </div>
+      <div id="heroRing" class="relative rounded-3xl overflow-hidden border border-white/15 bg-black min-h-[395px] flex flex-col justify-between p-4 pv-glow">
+        <img id="heroCustomImg" class="hidden absolute inset-0 w-full h-full object-cover object-top opacity-75 pointer-events-none" />
+        <svg id="heroDefaultSvg" class="absolute inset-0 w-full h-full opacity-80 pointer-events-none" viewBox="0 0 360 440" fill="none">
+          <defs><radialGradient id="aura" cx="50%" cy="38%" r="52%"><stop id="svgAuraStop" offset="0%" stop-color="#ef4444" stop-opacity="0.55"/><stop offset="100%" stop-color="#050507" stop-opacity="0"/></radialGradient><linearGradient id="skullMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#0f172a"/><stop offset="100%" stop-color="#020617"/></linearGradient></defs>
+          <rect width="360" height="440" fill="url(#aura)"/>
+          <path d="M90 440 C95 340,120 300,150 285 L165 262 L195 262 L210 285 C240 300,265 340,270 440 Z" fill="url(#skullMetal)" stroke="#475569"/>
+          <path d="M122 145 C122 85,148 55,180 55 C212 55,238 85,238 145 L228 220 C220 245,200 258,180 258 C160 258,140 245,132 220 Z" fill="url(#skullMetal)" stroke="#64748b"/>
+          <path class="svg-eye" d="M140 155 L168 164 L164 173 L138 164 Z" fill="#ef4444"/><path class="svg-eye" d="M220 155 L192 164 L196 173 L222 164 Z" fill="#ef4444"/>
+        </svg>
+        <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/95 pointer-events-none"></div>
+        <div class="relative z-10 space-y-2">
+          <div class="flex justify-center gap-2 text-[10px] font-bold uppercase"><button id="btnViewSelected" onclick="toggleHomeSymbols('selected')" class="px-3.5 py-1.5 rounded-full pv-bg text-white">Selected</button><button id="btnViewAllowed" onclick="toggleHomeSymbols('allowed')" class="px-3.5 py-1.5 rounded-full bg-black/60 border border-white/20 text-slate-200">Allowed</button></div>
+          <div id="selectedSymbolsBar" class="flex flex-wrap justify-center gap-1.5"></div>
+          <div id="allowedSymbolsPanel" class="hidden bg-black/80 backdrop-blur-md border border-white/15 rounded-2xl p-3 text-center space-y-2"><div class="text-[10px] text-slate-300 uppercase font-bold">Tap Symbol</div><div id="allowedGrid" class="flex flex-wrap justify-center gap-1.5 text-[11px]"></div></div>
+        </div>
+        <div class="relative z-10 text-center space-y-3 pt-20">
+          <div><h1 class="text-2xl font-black tracking-wider uppercase brand-name-text">VILLAIN PRO</h1><p class="text-[11px] text-slate-300">Eric's ICT + SMC + CRT Trading Robot</p></div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button id="btnStartBot" onclick="startAutoBot()" class="py-3 rounded-2xl pv-bg text-white flex flex-col items-center font-extrabold text-xs shadow-lg"><span>▶</span><span>START</span></button>
+            <button onclick="switchTab('chart')" class="py-3 rounded-2xl bg-black/75 border border-white/20 flex flex-col items-center font-bold text-xs"><span>📊</span><span>CHART</span></button>
+            <button onclick="stopAutoBot()" class="py-3 rounded-2xl bg-black/75 border border-white/20 text-slate-200 flex flex-col items-center font-bold text-xs"><span>■</span><span>STOP</span></button>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/70 border border-white/15 text-[10px] text-slate-300">POWERED BY <strong class="pv-text brand-name-text">VILLAIN</strong></div>
+        </div>
+      </div>
+
+      <div class="pv-card pv-border rounded-2xl p-3.5 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between"><span class="text-[10px] font-bold uppercase text-slate-400">Robot Controls</span><button onclick="openStrategyModal()" class="text-[10px] pv-text font-bold">📜 Robot Script</button></div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] font-extrabold"><button id="btnModeScalp" onclick="quickSetMode('SCALPING')">SCALP (15m)</button><button id="btnModeIntraday" onclick="quickSetMode('INTRADAY')">INTRADAY (30m)</button><button id="btnModeSwing" onclick="quickSetMode('SWING')">SWING (1H/4H)</button></div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] font-extrabold"><button id="btnDirBuy" onclick="quickSetDir('BUY_ONLY')">BUY ONLY</button><button id="btnDirBoth" onclick="quickSetDir('BOTH')">BOTH (TREND)</button><button id="btnDirSell" onclick="quickSetDir('SELL_ONLY')">SELL ONLY</button></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[10px] text-slate-400">LOT</span><input id="inpHomeLot" type="number" step="0.01" value="0.01" class="w-14 bg-transparent text-right mono font-bold outline-none" /></div>
+          <div class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between"><span class="text-[10px] text-slate-400">TRADES</span><input id="inpHomeTrades" type="number" min="1" max="10" value="2" class="w-12 bg-transparent text-right mono font-bold outline-none" /></div>
+        </div>
+      </div>
+      <button id="btnInstallApp" class="hidden w-full py-3 rounded-2xl pv-bg text-white font-extrabold text-xs uppercase">📲 Install Villain App</button>
+      <button onclick="switchTab('metatrader')" class="w-full py-3 px-4 rounded-2xl pv-card flex items-center justify-between"><div class="flex items-center gap-3 text-left"><span class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center font-bold">+</span><div><div class="text-xs font-extrabold uppercase">METATRADER CONNECTOR PAGE</div><div id="lblHomeBrokerSummary" class="text-[10px] text-slate-400">Auto-connects on startup</div></div></div><span class="pv-text">⚡</span></button>
+    </section>
+
+    <div id="minimizedBotBar" onclick="el('botConsoleCard').classList.remove('hidden');el('minimizedBotBar').classList.add('hidden');" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-md z-30 pv-card pv-border rounded-2xl px-3.5 py-2 flex items-center justify-between cursor-pointer shadow-2xl">
+      <div class="flex items-center gap-2 text-xs"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span class="font-bold">VILLAIN RUNNING</span><span id="lblMiniBotPair" class="mono text-[11px] pv-text"></span></div><span class="text-[10px] font-bold text-slate-300">OPEN LOG ↑</span>
+    </div>
+
+    <div id="botConsoleCard" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="pv-card pv-border rounded-3xl max-w-sm w-full p-4 space-y-3 pv-glow">
+        <div class="flex items-center justify-between"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 animate-pulse">● ACTIVE</span><span class="text-xs font-black uppercase brand-name-text">VILLAIN</span><button onclick="minimizeConsole()" class="px-2 py-0.5 rounded-lg bg-white/10 text-[10px] font-bold">Minimize —</button></div>
+        <div class="grid grid-cols-3 gap-2 text-[10px] font-bold"><button onclick="openStrategyModal()" class="py-2 rounded-xl bg-white/5 border border-white/10">SCRIPT</button><button onclick="runAutoBotCycle(true)" class="py-2 rounded-xl bg-white/5 border border-white/10 pv-text">SCAN NOW</button><button onclick="stopAutoBot()" class="py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300">STOP EA</button></div>
+        <div id="autoBotLog" class="rounded-2xl bg-[#05060a] border border-white/10 p-3 text-[10px] mono text-slate-300 h-48 overflow-y-auto space-y-1"><div>Villain online...</div></div>
+        <div class="text-center text-[10px] text-emerald-300 font-semibold">● RUNNING IN BACKGROUND • AUTO-RESUME ARMED</div>
+      </div>
+    </div>
+
+    <!-- MT5 PAGE -->
+    <section id="tab-metatrader" class="hidden space-y-4">
+      <div class="pv-card pv-border rounded-2xl p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between"><div><h2 class="text-sm font-black uppercase">MetaTrader Connection</h2><p class="text-[10px] text-slate-400">Dedicated MT4 / MT5 Broker Page</p></div><span id="mt5ConnBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300">● OFFLINE</span></div>
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#06070a] border border-white/10"><button id="btnPlatMt4" onclick="setPlatform('mt4')">MT4</button><button id="btnPlatMt5" onclick="setPlatform('mt5')">MT5</button></div>
+        <select id="mt5BrokerPreset" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2.5 font-semibold"><option value="exness">Exness South Africa</option><option value="deriv">Deriv (Synthetics)</option><option value="weltrade">Weltrade SA</option><option value="hfm">HFM SA</option><option value="xm">XM Global</option><option value="tickmill">Tickmill SA</option><option value="pepperstone">Pepperstone</option><option value="vantage">Vantage</option><option value="fbs">FBS</option><option value="justmarkets">JustMarkets</option><option value="octa">Octa</option><option value="custom">Other Broker</option></select>
+        <div class="grid grid-cols-2 gap-2"><input id="mt5Login" type="text" inputmode="numeric" placeholder="Broker Login ID" class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono" /><input id="mt5Password" type="password" placeholder="Password" class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono" /></div>
+        <input id="mt5Server" type="text" list="saServerList" value="Exness-MT5Trial9" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono" /><datalist id="saServerList"></datalist>
+        <input id="inpMetaToken" type="password" placeholder="Host Robot Key (MetaApi Token)" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono" />
+        <input id="inpMetaAccountId" type="text" placeholder="MetaApi Account ID (auto-fills)" class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono text-slate-300 text-[11px]" />
+        <button id="btnConnectMt5" class="w-full py-2.5 rounded-xl pv-bg text-white font-extrabold uppercase">CONNECT TO BROKER</button>
+        <div id="mt5ConnectedBox" class="hidden rounded-xl bg-[#06070a] border border-emerald-500/35 p-3 space-y-2">
+          <div id="mt5LiveNotice" class="text-[11px] text-emerald-300 font-semibold">Connected!</div>
+          <div id="mt5MetricsGrid" class="hidden grid grid-cols-3 gap-2 text-center"><div class="pv-card rounded-lg p-2"><div class="text-[10px] text-slate-400">Balance</div><div id="mt5Bal" class="mono font-bold">—</div></div><div class="pv-card rounded-lg p-2"><div class="text-[10px] text-slate-400">Equity</div><div id="mt5Eq" class="mono font-bold pv-text">—</div></div><div class="pv-card rounded-lg p-2"><div class="text-[10px] text-slate-400">Free</div><div id="mt5Free" class="mono font-bold">—</div></div></div>
+          <div class="flex gap-2"><button id="btnViewAccInfo" class="flex-1 py-1.5 rounded-lg bg-white/5 border border-white/10 font-semibold">Sync</button><button onclick="switchTab('chart')" class="flex-1 py-1.5 rounded-lg pv-bg text-white font-semibold">📊 Chart</button><button id="btnMt5Logout" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 font-semibold">Logout</button></div>
+        </div>
+      </div>
+      <div class="pv-card rounded-2xl p-4 space-y-2"><div class="flex justify-between items-center"><h3 class="text-xs font-bold uppercase">Live Open Positions</h3><button onclick="syncMt5Account()" class="text-[11px] pv-text">↻ Refresh</button></div><div id="mt5PositionsList" class="space-y-2 text-xs text-slate-400">Connect MT4/MT5 above to view open trades.</div></div>
+    </section>
+
+    <!-- CHART MONITOR PAGE -->
+    <section id="tab-chart" class="hidden space-y-3.5">
+      <div class="pv-card pv-border rounded-2xl p-3.5 space-y-3 pv-glow">
+        <div class="flex items-center justify-between"><div><h2 class="text-sm font-black uppercase">Live Trade Monitor</h2><p class="text-[10px] text-slate-400">Entry, SL, TP &amp; Live P&amp;L</p></div><button id="btnRefreshTradeChart" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/15 text-[11px] font-bold">↻ Sync</button></div>
+        <div id="tradeOpenPositionsBar" class="flex flex-wrap gap-1.5 text-[10px]"><span class="px-2.5 py-1 rounded-full bg-white/5 text-slate-400">No open trades — live feed</span></div>
+        <div class="grid grid-cols-2 gap-2 text-xs"><select id="tradePairSelect" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 font-bold"></select><select id="tradeTfSelect" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 font-bold"><option value="5m">M5</option><option value="15m">M15</option><option value="30m">M30</option><option value="1h" selected>H1</option><option value="4h">H4</option><option value="1d">D1</option></select></div>
+        <div class="rounded-xl overflow-hidden border border-white/10 bg-[#06070a]"><div class="flex justify-between px-3 py-1.5 bg-white/5 text-[10px] mono"><span id="tradeChartHeader" class="font-bold">XAUUSD • H1</span><span id="tradePriceBadge" class="pv-text font-bold">Loading...</span></div><div id="tradeChartBox" class="w-full h-[270px]"></div></div>
+        <p id="tradeChartErrBox" class="hidden text-xs text-rose-300 bg-rose-950/50 rounded-xl p-2.5"></p>
+        <div id="tradeProgressCard" class="hidden rounded-2xl bg-[#06070a] border pv-border p-3 space-y-2.5 text-xs">
+          <div class="flex justify-between items-center"><div class="flex items-center gap-2"><span id="tradeProgSide" class="px-2.5 py-0.5 rounded-full text-[10px] font-black">BUY</span><span id="tradeProgLot" class="mono text-[11px] text-slate-300"></span></div><div id="tradeProgProfit" class="mono font-black text-sm">+$0.00</div></div>
+          <div><div class="flex justify-between text-[10px] text-slate-400 mono mb-1"><span>SL</span><span>Progress to TP</span><span>TP</span></div><div class="w-full h-2 rounded-full bg-white/10 overflow-hidden"><div id="tradeProgFill" class="h-full pv-bg transition-all" style="width:50%"></div></div></div>
+          <div class="grid grid-cols-4 gap-1.5 text-center mono text-[10px]"><div class="bg-white/5 rounded-lg p-1.5"><div class="text-slate-400">Entry</div><div id="tradeProgEntry" class="font-bold">—</div></div><div class="bg-white/5 rounded-lg p-1.5"><div class="text-slate-400">Now</div><div id="tradeProgCur" class="pv-text font-bold">—</div></div><div class="bg-rose-950/30 rounded-lg p-1.5"><div class="text-rose-400">SL</div><div id="tradeProgSL" class="text-rose-300 font-bold">—</div></div><div class="bg-emerald-950/30 rounded-lg p-1.5"><div class="text-emerald-400">TP</div><div id="tradeProgTP" class="text-emerald-300 font-bold">—</div></div></div>
+          <div class="grid grid-cols-2 gap-2"><button id="btnTradeBE" class="py-2 rounded-xl bg-white/5 border border-emerald-500/35 text-emerald-300 font-bold text-[11px]">🛡️ Move SL to BE</button><button id="btnTradeClose" class="py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold text-[11px]">✕ Close Trade</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCANNER PAGE -->
+    <section id="tab-scanner" class="hidden space-y-3.5">
+      <div class="pv-card pv-border rounded-2xl p-3 flex items-center justify-between">
+        <div><div class="text-xs font-black uppercase">Chart Scanner Page</div><div class="text-[10px] text-slate-400">Uses your custom Scanner commands</div></div>
+        <button onclick="openScannerStrategyModal()" class="px-3 py-1.5 rounded-xl pv-bg text-white text-[10px] font-extrabold uppercase">✏️ Edit Scanner</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl pv-card"><button id="btnModeLive" onclick="setScanSubMode('live')" class="py-2 rounded-xl text-xs font-bold pv-bg text-white">📊 Live Charts</button><button id="btnModePhoto" onclick="setScanSubMode('photo')" class="py-2 rounded-xl text-xs font-bold text-slate-400">📷 Screenshot</button></div>
+      <div id="liveSection" class="pv-card pv-border rounded-2xl p-3.5 space-y-3">
+        <div class="grid grid-cols-2 gap-2 text-xs"><select id="livePair" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 font-bold"></select><select id="liveTf" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 font-bold"><option value="5m">M5</option><option value="15m">M15</option><option value="30m">M30</option><option value="1h" selected>H1</option><option value="4h">H4</option><option value="1d">D1</option></select></div>
+        <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#06070a]">
+          <div class="flex justify-between px-3 py-1.5 bg-white/5 text-[10px] mono"><span id="liveChartHeader" class="font-bold">XAUUSD • H1</span><span id="livePriceBadge" class="pv-text font-bold">Loading...</span></div>
+          <div id="liveChartBox" class="w-full h-[260px]"></div>
+          <div id="liveScanOverlay" class="hidden absolute inset-0 z-20 bg-black/65 backdrop-blur-[2px] flex flex-col justify-between p-3 pointer-events-none"><div class="laser-line"></div><div class="relative z-10 flex justify-between text-[10px] mono pv-text font-bold"><span>[ SCANNING ]</span><span class="animate-pulse">● AI</span></div><div class="relative z-10 bg-black/80 border pv-border rounded-xl p-2.5 text-center space-y-1"><div id="liveScanStep" class="text-xs font-bold">Scanning...</div><div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div id="liveScanBar" class="h-full pv-bg" style="width:25%"></div></div></div></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2"><button id="btnRefreshLive" type="button" class="py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-semibold">↻ Refresh</button><button id="btnAnalyzeLive" type="button" class="col-span-2 py-2.5 rounded-xl pv-bg text-white text-xs font-extrabold uppercase">⚡ Scan Live Chart</button></div>
+        <p id="liveErrBox" class="hidden text-xs text-rose-300 bg-rose-950/50 rounded-xl p-2.5"></p>
+      </div>
+      <div id="photoSection" class="hidden pv-card pv-border rounded-2xl p-4 space-y-3">
+        <div class="grid grid-cols-2 gap-2 text-xs"><input id="inpAssetHint" type="text" placeholder="Asset (Auto)" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2" /><select id="selTfHint" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2"><option value="Auto-detect">TF: Auto</option><option value="M15">M15</option><option value="H1">H1</option><option value="H4">H4</option><option value="D1">D1</option></select></div>
+        <div id="dropZone1" class="relative overflow-hidden border-2 border-dashed border-white/15 rounded-xl p-3 text-center cursor-pointer bg-[#06070a]"><input id="fileInput1" type="file" accept="image/*" class="hidden" /><div id="dropPlaceholder1" class="py-4"><div class="text-xs font-bold pv-text uppercase">1. Entry Chart (Required)</div></div><div id="previewContainer1" class="hidden space-y-1.5"><div class="flex justify-between text-[11px]"><span class="pv-text font-semibold">Entry ✓</span><button id="btnClearImg1" type="button" class="text-rose-400">Remove</button></div><img id="previewFull1" class="w-full max-h-48 object-contain rounded-lg bg-black" /></div><div id="photoScanOverlay" class="hidden absolute inset-0 z-20 bg-black/65 backdrop-blur-[2px] flex flex-col justify-between p-3 pointer-events-none"><div class="laser-line"></div><div class="relative z-10 text-[10px] mono pv-text font-bold">[ VISION AI ]</div><div class="relative z-10 bg-black/80 border pv-border rounded-xl p-2.5 text-center"><div id="photoScanStep" class="text-xs font-bold">Reading...</div><div class="w-full h-1.5 rounded-full bg-white/10 mt-1"><div id="photoScanBar" class="h-full pv-bg" style="width:25%"></div></div></div></div></div>
+        <div id="dropZone2" class="border-2 border-dashed border-white/15 rounded-xl p-3 text-center cursor-pointer bg-[#06070a]"><input id="fileInput2" type="file" accept="image/*" class="hidden" /><div id="dropPlaceholder2" class="py-2"><div class="text-[11px] font-bold text-slate-300 uppercase">2. HTF Bias (Optional)</div></div><div id="previewContainer2" class="hidden space-y-1.5"><div class="flex justify-between text-[11px]"><span class="pv-text font-semibold">HTF ✓</span><button id="btnClearImg2" type="button" class="text-rose-400">Remove</button></div><img id="previewFull2" class="w-full max-h-36 object-contain rounded-lg bg-black" /></div></div>
+        <button id="btnScan" disabled class="w-full py-3 rounded-xl font-extrabold text-sm pv-bg disabled:opacity-40 text-white uppercase">Analyze Screenshot</button>
+        <p id="errorBox" class="hidden text-xs text-rose-300 bg-rose-950/50 rounded-xl p-3"></p>
+      </div>
+    </section>
+
+    <!-- SIGNALS -->
+    <section id="tab-signals" class="hidden space-y-4">
+      <div class="pv-card pv-border rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between"><div><div id="badgePairTf" class="text-base font-extrabold mono">WAITING FOR SCAN</div><div id="lblTimeframesUsed" class="text-[10px] text-slate-400 mono">Scanner &amp; Robot Signal</div></div><div class="flex items-center gap-2"><span id="badgeSignal" class="px-3.5 py-1 rounded-full text-xs font-extrabold border bg-slate-800 text-slate-300 border-white/10">NO TRADE</span><button onclick="speakCurrentSignal()" class="px-2.5 py-1 rounded-full text-[11px] font-bold pv-bg text-white">🔊</button></div></div>
+        <div><div class="flex justify-between text-[10px] uppercase font-bold mb-1"><span class="text-slate-400">Confidence</span><span id="lblProbPct" class="mono pv-text">0%</span></div><div class="w-full h-2 rounded-full bg-white/10 overflow-hidden"><div id="barProb" class="h-full pv-bg transition-all" style="width:0%"></div></div></div>
+        <div id="smallAccWarnBox" class="hidden rounded-xl bg-amber-950/40 border border-amber-500/40 p-2.5 text-[11px] text-amber-200 font-semibold">⚠️ <span id="lblSmallAccWarn"></span></div>
+        <p id="lblSummary" class="text-xs text-slate-200">Scan a pair in Scanner or start Villain on Home.</p>
+        <div class="space-y-2 text-xs">
+          <div class="bg-[#06070a] border border-white/10 rounded-xl p-3"><div class="text-[10px] font-bold uppercase pv-text mb-1">Trend &amp; Break</div><ul id="listTrend" class="space-y-1 text-slate-300 text-[11px]"><li>—</li></ul></div>
+          <div class="bg-[#06070a] border border-white/10 rounded-xl p-3"><div class="text-[10px] font-bold uppercase pv-text mb-1">Zones &amp; Trigger</div><ul id="listZones" class="space-y-1 text-slate-300 text-[11px]"><li>—</li></ul></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-[#06070a] border border-white/10 rounded-xl p-2.5"><div class="text-[10px] text-slate-400">ENTRY</div><input id="outEntry" type="number" step="any" placeholder="—" class="w-full bg-transparent mono font-bold text-sm outline-none" /></div>
+          <div class="bg-rose-950/30 border border-rose-500/40 rounded-xl p-2.5"><div class="text-[10px] text-rose-400">STOP LOSS</div><input id="outSL" type="number" step="any" placeholder="—" class="w-full bg-transparent text-rose-300 mono font-bold text-sm outline-none" /></div>
+          <div class="bg-emerald-950/30 border border-emerald-500/40 rounded-xl p-2.5"><div class="text-[10px] text-emerald-400">TP1 (1:3 • BE)</div><input id="outTP" type="number" step="any" placeholder="—" class="w-full bg-transparent text-emerald-300 mono font-bold text-sm outline-none" /></div>
+          <div class="bg-[#06070a] border border-white/10 rounded-xl p-2.5"><div class="text-[10px] text-slate-400">R:R / BE</div><div id="outRR" class="mono font-bold text-sm pv-text mt-0.5">—</div></div>
+          <div class="bg-emerald-950/20 border border-emerald-500/25 rounded-xl p-2"><div class="text-[10px] text-emerald-400">TP2 (1:4)</div><div id="outTP2" class="mono font-bold text-xs text-emerald-200">—</div></div>
+          <div class="bg-emerald-950/20 border border-emerald-500/25 rounded-xl p-2"><div class="text-[10px] text-emerald-400">TP3 (1:5+)</div><div id="outTP3" class="mono font-bold text-xs text-emerald-200">—</div></div>
+        </div>
+        <div class="pt-2 border-t border-white/10 space-y-2">
+          <div class="grid grid-cols-3 gap-2 text-xs"><input id="inpExecSymbol" type="text" list="brokerSymbolsList" value="XAUUSDm" class="bg-[#06070a] border border-white/10 rounded-lg px-2 py-1.5 mono font-semibold" /><datalist id="brokerSymbolsList"></datalist><input id="inpExecLot" type="number" step="0.01" value="0.01" class="bg-[#06070a] border border-white/10 rounded-lg px-2 py-1.5 mono text-center" /><input id="inpExecCount" type="number" min="1" max="10" value="1" class="bg-[#06070a] border border-white/10 rounded-lg px-2 py-1.5 mono text-center font-bold" /></div>
+          <div id="lblSymbolMatchNote" class="hidden text-[10px] mono"></div>
+          <button id="btnExecMt5" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs font-bold">⚡ Execute Order(s) on MT5</button>
+        </div>
+      </div>
+      <div class="pv-card rounded-2xl p-4 space-y-2"><div class="flex justify-between items-center"><h3 class="text-xs font-bold uppercase">Recent Signals</h3><button id="btnClearHistory" class="text-[11px] text-slate-400">Clear</button></div><div id="historyList" class="space-y-1.5 text-xs text-slate-400">No scans yet.</div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div class="pv-card pv-border rounded-2xl p-4 space-y-2.5 text-xs"><h2 class="text-sm font-bold">📜 Scripts</h2><div class="grid grid-cols-2 gap-2"><button onclick="openStrategyModal()" class="py-2.5 rounded-xl bg-white/5 border border-white/15 font-bold">🤖 Robot Script</button><button onclick="openScannerStrategyModal()" class="py-2.5 rounded-xl pv-bg text-white font-bold">🔍 Edit Scanner</button></div></div>
+      <div class="pv-card rounded-2xl p-4 space-y-3 text-xs"><h2 class="text-sm font-bold">📲 App Icons</h2><div class="grid grid-cols-2 gap-2"><button onclick="downloadAppIcon(192)" class="py-2 rounded-xl pv-bg text-white font-bold">Save icon-192</button><button onclick="downloadAppIcon(512)" class="py-2 rounded-xl pv-bg text-white font-bold">Save icon-512</button></div></div>
+      <div class="pv-card rounded-2xl p-4 space-y-3 text-xs">
+        <div class="flex justify-between items-center"><h2 class="text-sm font-bold">1. AI Engine &amp; Key</h2><button id="btnFetchModels" type="button" class="text-[11px] pv-text font-semibold">Fetch Models</button></div>
+        <div class="grid grid-cols-2 gap-2"><select id="selProvider" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option></select><input id="inpModel" type="text" value="gemini-3.5-flash-lite" list="modelSuggestions" class="bg-[#06070a] border border-white/10 rounded-xl px-2.5 py-2 mono" /><datalist id="modelSuggestions"><option value="gemini-3.5-flash-lite"></option><option value="gemini-3.8-flash"></option><option value="gemini-3.6-flash"></option><option value="gemini-3.5-flash"></option></datalist></div>
+        <input id="inpApiKey" type="password" placeholder="Paste Gemini API Key (AIza...)..." class="w-full bg-[#06070a] border border-white/10 rounded-xl px-3 py-2 mono" />
+        <button id="btnTestApi" type="button" class="w-full py-2 rounded-xl pv-bg text-white font-bold">Test API Key Connection</button>
+        <div id="lblApiTestStatus" class="hidden text-[11px] p-2 rounded-lg bg-[#06070a]"></div>
+      </div>
+      <div class="pv-card rounded-2xl p-4 space-y-3 text-xs">
+        <h2 class="text-sm font-bold">2. Colors, Avatar &amp; Name</h2>
+        <div id="colorGrid" class="grid grid-cols-4 gap-2 text-center text-[10px]"></div>
+        <div class="grid grid-cols-2 gap-2"><div class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2"><label class="text-[10px] text-slate-400 block">Bot Name</label><input id="inpBrandName" type="text" value="VILLAIN PRO" class="w-full bg-transparent font-bold outline-none" /></div><div class="bg-[#06070a] border border-white/10 rounded-xl px-3 py-2"><label class="text-[10px] text-slate-400 block">Your Name</label><input id="inpUserName" type="text" value="Eric" class="w-full bg-transparent font-bold outline-none" /></div></div>
+        <div class="flex items-center justify-between bg-[#06070a] border border-white/10 rounded-xl px-3 py-2"><span>Custom Color</span><input id="inpCustomColor" type="color" value="#ef4444" class="w-10 h-7 bg-transparent border-0 cursor-pointer" /></div>
+        <div class="flex items-center justify-between bg-[#06070a] border border-white/10 rounded-xl px-3 py-2"><span>Hero Photo</span><label class="px-2.5 py-1 rounded-lg pv-bg text-white font-semibold cursor-pointer">Upload<input id="inpHeroUpload" type="file" accept="image/*" class="hidden" /></label></div>
+        <div class="flex items-center justify-between"><span>Voice Readout</span><button id="btnToggleVoiceAcc" onclick="toggleVoice()" class="px-3 py-1 rounded-lg bg-white/10 font-semibold">🔊 ON</button></div>
+      </div>
+      <div class="pv-card rounded-2xl p-4 space-y-2 text-xs"><div class="flex justify-between items-center"><h2 class="text-sm font-bold">3. SAST Killzones &amp; News</h2><span id="lblSastClock" class="mono pv-text font-bold">--:-- SAST</span></div><div id="lblSessionAdvice" class="text-[11px] bg-[#06070a] p-2 rounded-lg">—</div><div id="upcomingNewsList" class="space-y-1 text-[11px] text-slate-300">Loading...</div></div>
+    </section>
+  </main>
+
+  <div id="configModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"><div class="pv-card pv-border rounded-3xl max-w-sm w-full p-5 space-y-3 text-xs"><div class="flex justify-between items-center"><h3 id="cfgModalTitle" class="text-base font-black uppercase">XAUUSD</h3><button onclick="el('configModal').classList.add('hidden')">✕</button></div><select id="cfgSymbol" class="w-full bg-[#06070a] border border-white/15 rounded-xl px-3 py-2.5 font-bold"></select><div class="grid grid-cols-2 gap-2"><div><label class="text-[10px] text-slate-400">LOT</label><input id="cfgLot" type="number" step="0.01" value="0.01" class="w-full bg-[#06070a] border border-white/15 rounded-xl px-3 py-2 mono font-bold" /></div><div><label class="text-[10px] text-slate-400">TRADES</label><input id="cfgMaxTrades" type="number" min="1" max="10" value="2" class="w-full bg-[#06070a] border border-white/15 rounded-xl px-3 py-2 mono font-bold" /></div></div><select id="cfgExecType" class="w-full bg-[#06070a] border border-white/15 rounded-xl px-3 py-2.5 font-bold"><option value="BOTH">BOTH (Follow True Trend)</option><option value="BUY_ONLY">BUY ONLY</option><option value="SELL_ONLY">SELL ONLY</option></select><select id="cfgTradeMode" class="w-full bg-[#06070a] border border-white/15 rounded-xl px-3 py-2.5 font-bold"><option value="SCALPING">SCALP — 15m / 1H</option><option value="INTRADAY">INTRADAY — 30m / 4H</option><option value="SWING">SWING — 1H / 4H</option><option value="DAILY">DAILY — 4H / 1D</option></select><label class="flex items-center justify-between bg-[#06070a] border border-white/10 rounded-xl p-2.5 text-[11px]"><span>Auto-Breakeven at +1R</span><input id="cfgAutoBe" type="checkbox" checked class="accent-red-500 scale-110" /></label><button onclick="saveSymbolConfig()" class="w-full py-3 rounded-xl pv-bg text-white font-extrabold uppercase">CONFIGURE SYMBOL</button></div></div>
+  <div id="strategyModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"><div class="pv-card pv-border rounded-2xl max-w-md w-full p-4 space-y-3 text-xs"><div class="flex justify-between items-center"><h3 class="text-sm font-bold">Auto-Robot Script</h3><button onclick="el('strategyModal').classList.add('hidden')">✕</button></div><textarea id="txtBotScript" rows="11" class="w-full bg-[#06070a] border border-white/15 rounded-xl p-2.5 mono text-[11px] outline-none"></textarea><div class="flex justify-between"><button onclick="el('txtBotScript').value=DEFAULT_SCRIPT" class="text-amber-400 font-semibold">Reset</button><button onclick="localStorage.setItem('gv_script2',el('txtBotScript').value);el('strategyModal').classList.add('hidden');showToast('Saved','Robot script updated')" class="px-4 py-2 rounded-xl pv-bg text-white font-bold">Save</button></div></div></div>
+  <div id="scannerStrategyModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"><div class="pv-card pv-border rounded-2xl max-w-md w-full p-4 space-y-3 text-xs"><div class="flex justify-between items-center"><h3 class="text-sm font-bold">Scanner Commands (Paste Here)</h3><button onclick="el('scannerStrategyModal').classList.add('hidden')">✕</button></div><textarea id="txtScannerScript" rows="12" placeholder="Paste your Scanner rules here..." class="w-full bg-[#06070a] border border-white/15 rounded-xl p-2.5 mono text-[11px] outline-none"></textarea><div class="flex justify-between"><button onclick="el('txtScannerScript').value=''" class="text-amber-400 font-semibold">Clear</button><button onclick="localStorage.setItem('gv_scanner_script',el('txtScannerScript').value);el('scannerStrategyModal').classList.add('hidden');showToast('Saved','Scanner rules saved')" class="px-4 py-2 rounded-xl pv-bg text-white font-bold">Save</button></div></div></div>
+
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"><div class="pv-card pv-border rounded-2xl max-w-md w-full p-4 flex flex-col h-[82vh]"><div class="flex justify-between items-center pb-2 border-b border-white/10"><div><h3 class="text-sm font-bold">Villain — AI Mentor</h3><p class="text-[10px] text-slate-400">Strategy, best times, news, or trades</p></div><div class="flex gap-2"><button onclick="stopSpeaking()" class="text-[10px] px-2 py-1 rounded bg-white/10">Mute</button><button onclick="el('aiModal').classList.add('hidden')">✕</button></div></div><div class="flex flex-wrap gap-1.5 py-2 border-b border-white/5 text-[10px]"><button onclick="sendChatMessage('How do you approach the market and what are your rules?')" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/15">How do you trade?</button><button onclick="sendChatMessage('What are the best times in SAST to trade using you?')" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/15">Best times?</button><button onclick="sendChatMessage('Check my open MT5 trades and current setup.')" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/15">My trades</button></div><div id="chatMessages" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs"><div class="p-3 rounded-xl bg-white/5 border border-white/10"><strong class="pv-text block mb-1">Villain</strong>Hey Eric! Ask me anything — about myself, how I approach the market, best SAST times, news, or your open trades!</div></div><div class="flex gap-2 pt-2 items-center"><button id="btnMic" type="button" class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">🎤</button><input id="inpChat" type="text" placeholder="Ask Villain..." class="flex-1 bg-[#06070a] border border-white/15 rounded-xl px-3 py-2 text-xs outline-none" /><button id="btnSendChat" class="px-3.5 py-2 rounded-xl pv-bg text-white text-xs font-bold">Send</button></div><div id="micStatus" class="hidden text-[10px] pv-text pt-1 text-center font-semibold">Listening...</div></div></div>
+
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] max-w-md z-40 pv-glass-nav rounded-2xl px-1.5 py-1.5"><div class="grid grid-cols-6 gap-0.5 text-[9px] font-semibold"><button id="nav-metatrader" onclick="switchTab('metatrader')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400"><span>📈</span><span>MT5</span></button><button id="nav-chart" onclick="switchTab('chart')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400"><span>📊</span><span>Chart</span></button><button id="nav-home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl pv-text bg-white/10"><span>🏠</span><span>Home</span></button><button id="nav-scanner" onclick="switchTab('scanner')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400"><span>🔍</span><span>Scanner</span></button><button id="nav-signals" onclick="switchTab('signals')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400"><span>🎯</span><span>Signals</span></button><button id="nav-settings" onclick="switchTab('settings')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400"><span>⚙️</span><span>Settings</span></button></div></nav>
+
+  <script>
+    if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    let deferredPrompt=null;
+    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;el('btnInstallApp').classList.remove('hidden')});
+    el('btnInstallApp').onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;el('btnInstallApp').classList.add('hidden')};
+
+    const el=id=>document.getElementById(id);
+    const PAIRS=[['XAUUSD','XAUUSD (Gold)'],['USTEC','USTEC (NAS100)'],['US30','US30 (Dow)'],['DE30','DE30 (GER30)'],['GBPJPY','GBPJPY'],['EURUSD','EURUSD'],['GBPUSD','GBPUSD'],['AUDUSD','AUDUSD'],['BTCUSD','BTCUSD'],['V75','Volatility 75 (Deriv)'],['V75(1s)','Volatility 75 (1s)'],['V100','Volatility 100'],['STEP','Step Index']];
+    const COLORS=[['#ef4444','Crimson'],['#06b6d4','Cyber'],['#3b82f6','Blue'],['#10b981','Matrix'],['#a855f7','Neon'],['#f59e0b','Gold'],['#ec4899','Pink'],['#84cc16','Toxic']];
+
+    function downloadAppIcon(s){const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d'),h=localStorage.getItem('pv_hero_img'),done=()=>{const a=document.createElement('a');a.download=`icon-${s}.png`;a.href=c.toDataURL();a.click();showToast('Saved',`icon-${s}.png`)};if(h){const i=new Image();i.onload=()=>{x.drawImage(i,0,0,s,s);done()};i.src=h}else{x.fillStyle='#050507';x.fillRect(0,0,s,s);x.strokeStyle=x.fillStyle=localStorage.getItem('pv_hex')||'#ef4444';x.lineWidth=s*.06;x.beginPath();x.arc(s/2,s/2,s*.38,0,Math.PI*2);x.stroke();x.font=`bold ${s*.35}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('V',s/2,s/2);done()}}
+
+    const DEFAULT_SCRIPT=`I am Villain, Eric's disciplined Trend-Following ICT + SMC + CRT Trading Robot & Chart Scanner:
+
+1. TREND & STRUCTURE LOCK:
+- Follow active HTF & LTF EMA 50/200 trend and HH/HL (Bullish) or LH/LL (Bearish) structure. Never fight strong HTF trend unless a clear liquidity sweep + displacement CHoCH/MSS confirms a reversal.
+
+2. FULL ICT (INNER CIRCLE TRADER):
+- Liquidity: Track BSL/SSL, Equal Highs/Lows (EQH/EQL), Previous Day High/Low (PDH/PDL), and Asian/London session highs/lows.
+- Power of 3 (PO3): Look for Accumulation -> Judas Sweep (Manipulation) -> Distribution, including Silver Bullet FVGs.
+- PD Arrays & OTE: Trade Fair Value Gaps (FVG), Inversion FVGs (IFVG), Breaker Blocks, and Optimal Trade Entry (61.8%-70.5%-78.6% Fib) ONLY in Discount (<50%) for BUY or Premium (>50%) for SELL.
+
+3. FULL SMC (SMART MONEY CONCEPTS):
+- Confirm Break of Structure (BOS) for continuation or Change of Character (CHoCH) for reversals, Inducement (IDM) sweeps, fresh Order Blocks (OB), Mitigation Blocks, and Supply/Demand imbalances.
+
+4. FULL CRT (CANDLE RANGE THEORY):
+- Check single-candle and Consolidation Box Range Sweeps: when price wicks past the previous H1/H4 candle or Range High/Low (Turtle Soup) and closes back inside the range with displacement/engulfing.
+- Target the 50% CRT midpoint for TP1 (early profit lock) and the opposite end of the CRT candle/range for TP2.
+
+5. EXECUTION & RISK:
+- Place SL safely outside the swept wick or Order Block. When opening 2+ trades simultaneously, Trade 1 banks at TP1 (55% of move / 50% CRT) and Trade 2+ rides to full TP2 with Auto-Breakeven at +1R.`;
+
+    const DEFAULT_SCANNER_SCRIPT='Default = NO TRADE. Output BUY, SELL, or NO TRADE with Entry, SL, TP1 (1:3), TP2 (1:4), TP3 (1:5+).';
+    const JSON_SCHEMA=`Return ONLY valid JSON: {"symbol":"string","timeframe":"string","timeframes_analyzed":"string","signal":"BUY"|"SELL"|"WAIT","win_probability":number,"summary":"string","trend_and_structure":["..."],"key_zones":["..."],"entry_price":number|null,"stop_loss":number|null,"take_profit":number|null}`;
+    const SCANNER_JSON_SCHEMA=`Return ONLY valid JSON: {"symbol":"string","timeframe":"string","timeframes_analyzed":"string","signal":"BUY"|"SELL"|"NO TRADE","win_probability":number,"summary":"string","trend_and_structure":["..."],"key_zones":["..."],"entry_price":number|null,"stop_loss":number|null,"take_profit":number|null,"tp2":number|null,"tp3":number|null,"small_account_warning":"string|null"}`;
+
+    const SA_BROKERS={exness:{servers:['Exness-MT5Real9','Exness-MT5Trial9','Exness-MT5Real','Exness-MT5Trial'],suffix:'m'},deriv:{servers:['Deriv-Server','Deriv-Demo'],suffix:''},weltrade:{servers:['Weltrade-Live','Weltrade-Demo'],suffix:''},hfm:{servers:['HFMarketsSA-Live','HFMarketsSA-Demo'],suffix:''},xm:{servers:['XMGlobal-MT5','XMGlobal-MT5 2'],suffix:''},tickmill:{servers:['Tickmill-Live','Tickmill-Demo'],suffix:''},pepperstone:{servers:['Pepperstone-MT5-Live01','Pepperstone-Demo'],suffix:''},vantage:{servers:['VantageInternational-Live','VantageInternational-Demo'],suffix:''},fbs:{servers:['FBS-Real','FBS-Demo'],suffix:''},justmarkets:{servers:['JustMarkets-Live','JustMarkets-Demo'],suffix:''},octa:{servers:['OctaFX-Real','OctaFX-Demo'],suffix:''},custom:{servers:[],suffix:''}};
+    const DERIV_MAP={V75:'R_75','V75(1S)':'1HZ75V',V100:'R_100',V50:'R_50',V25:'R_25',V10:'R_10',STEP:'STPUSD'};
+    const TF_SECONDS={'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400};
+    const SYMBOL_ALIASES={NAS100:['USTECm','USTEC','NAS100m','NAS100'],USTEC:['USTECm','USTEC','NAS100m','NAS100'],US30:['US30m','US30','DJ30m'],DE30:['DE30m','DE30','GER40m','GER40'],XAUUSD:['XAUUSDm','XAUUSDc','XAUUSD','GOLDm'],BTCUSD:['BTCUSDm','BTCUSD'],V75:['Volatility 75 Index','R_75'],'V75(1S)':['Volatility 75 (1s) Index','1HZ75V'],V100:['Volatility 100 Index','R_100'],STEP:['Step Index','STPUSD']};
+    const FEED_ALIASES={USTEC:['USTEC','US100','NAS100'],DE30:['DE30','GER40','GER30'],US30:['US30','DJ30']};
+
+    let imgs={1:null,2:null},activeRobotConfig=JSON.parse(localStorage.getItem('gv_cfg2')||'null')||{symbol:'XAUUSD',lot:.01,maxTrades:2,execType:'BOTH',tradeMode:'SWING',autoBe:true};
+    let mt5Platform=localStorage.getItem('gv_plat')||'mt5',currentSignalDir='NO TRADE',voiceEnabled=localStorage.getItem('pv_voice')!=='0';
+    let lastScanData=JSON.parse(localStorage.getItem('pv_ict_scan')||'null'),chatHistory=[],fetchedGeminiModels=JSON.parse(localStorage.getItem('bp_gemini_models')||'[]');
+    let recognition=null,isListening=false,lwChart=null,candleSeries=null,ema50Series=null,ema200Series=null,liveBarsCache=[],priceLines=[];
+    let tradeLwChart=null,tradeCandleSeries=null,tradeEma50Series=null,tradeEma200Series=null,tradeBarsCache=[],tradePriceLines=[];
+    let openPositionsCache=[],selectedTradeId=null,tradeRefreshTimer=null,metaRpcConn=null,brokerSymbols=[],upcomingNewsCache=[];
+    let autoBotTimer=null,botWorker=null,wakeLockObj=null,isBotScanning=false,lastBotScanMs=0;
+
+    const fetchT=(u,o={},ms=15000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t))};
+    function normFeed(s){let x=(s||'XAUUSD').trim().toUpperCase();if(x.includes('75 (1S)'))return'V75(1S)';if(x.includes('75'))return'V75';if(x.includes('100'))return'V100';if(x.includes('STEP'))return'STEP';x=x.replace(/[^A-Z0-9()]/g,'');if(x.length>6&&(x.endsWith('M')||x.endsWith('C')))x=x.slice(0,-1);return({GOLD:'XAUUSD',NAS100:'USTEC',US100:'USTEC',GER40:'DE30',GER30:'DE30',DJ30:'US30'})[x]||x}
+    function getGreeting(){const h=parseInt(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Johannesburg',hour:'2-digit',hour12:false}).format(new Date()),10),u=(el('inpUserName')?.value||'Eric').trim();return`Good ${h>=5&&h<12?'morning':h<17?'afternoon':'evening'} ${u}! Villain is online and ready.`}
+    function speakGreeting(f=false){const m=getGreeting();el('lblGreetingBanner').textContent='👋 '+m;if(f){const p=voiceEnabled;voiceEnabled=true;speakText(m);voiceEnabled=p}else speakText(m)}
+
+    function syncHomeControls(){
+      const c=activeRobotConfig,on='py-2 rounded-xl pv-bg text-white',off='py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300';
+      el('btnModeScalp').className=c.tradeMode==='SCALPING'?on:off;el('btnModeIntraday').className=c.tradeMode==='INTRADAY'?on:off;el('btnModeSwing').className=(c.tradeMode==='SWING'||c.tradeMode==='DAILY')?on:off;
+      el('btnDirBuy').className=c.execType==='BUY_ONLY'?on:off;el('btnDirBoth').className=c.execType==='BOTH'?on:off;el('btnDirSell').className=c.execType==='SELL_ONLY'?on:off;
+      el('inpHomeLot').value=c.lot;el('inpHomeTrades').value=c.maxTrades;el('lblMiniBotPair').textContent=`${c.symbol} (${c.tradeMode} ×${c.maxTrades})`;
+      el('selectedSymbolsBar').innerHTML=`<button onclick="openConfigModal('${c.symbol}')" class="px-3.5 py-1.5 rounded-full bg-black/70 border pv-border text-[11px] mono font-bold flex items-center gap-2">${c.symbol}<span class="pv-text">•</span>${c.tradeMode}<span class="pv-text">•</span>×${c.maxTrades}<span class="pv-text">•</span>${c.lot}</button>`;
+    }
+    function quickSetMode(m){activeRobotConfig.tradeMode=m;localStorage.setItem('gv_cfg2',JSON.stringify(activeRobotConfig));syncHomeControls();showToast('Mode',m)}
+    function quickSetDir(d){activeRobotConfig.execType=d;localStorage.setItem('gv_cfg2',JSON.stringify(activeRobotConfig));syncHomeControls();showToast('Direction',d)}
+    el('inpHomeLot').oninput=()=>{activeRobotConfig.lot=parseFloat(el('inpHomeLot').value)||.01;localStorage.setItem('gv_cfg2',JSON.stringify(activeRobotConfig));syncHomeControls()};
+    el('inpHomeTrades').oninput=()=>{activeRobotConfig.maxTrades=Math.max(1,parseInt(el('inpHomeTrades').value||'1',10));localStorage.setItem('gv_cfg2',JSON.stringify(activeRobotConfig));syncHomeControls()};
+    function toggleHomeSymbols(w){el('btnViewSelected').className=w==='selected'?'px-3.5 py-1.5 rounded-full pv-bg text-white':'px-3.5 py-1.5 rounded-full bg-black/60 border border-white/20 text-slate-200';el('btnViewAllowed').className=w==='allowed'?'px-3.5 py-1.5 rounded-full pv-bg text-white':'px-3.5 py-1.5 rounded-full bg-black/60 border border-white/20 text-slate-200';el('selectedSymbolsBar').classList.toggle('hidden',w!=='selected');el('allowedSymbolsPanel').classList.toggle('hidden',w!=='allowed')}
+    function openConfigModal(s){el('cfgSymbol').value=s||activeRobotConfig.symbol;el('cfgModalTitle').textContent=el('cfgSymbol').value;el('cfgLot').value=activeRobotConfig.lot;el('cfgMaxTrades').value=activeRobotConfig.maxTrades;el('cfgExecType').value=activeRobotConfig.execType;el('cfgTradeMode').value=activeRobotConfig.tradeMode;el('cfgAutoBe').checked=activeRobotConfig.autoBe!==false;el('configModal').classList.remove('hidden')}
+    el('cfgSymbol').onchange=()=>el('cfgModalTitle').textContent=el('cfgSymbol').value;
+    function saveSymbolConfig(){activeRobotConfig={symbol:el('cfgSymbol').value,lot:parseFloat(el('cfgLot').value)||.01,maxTrades:Math.max(1,parseInt(el('cfgMaxTrades').value||'1',10)),execType:el('cfgExecType').value,tradeMode:el('cfgTradeMode').value,autoBe:el('cfgAutoBe').checked};localStorage.setItem('gv_cfg2',JSON.stringify(activeRobotConfig));el('configModal').classList.add('hidden');syncHomeControls();showToast('Configured',activeRobotConfig.symbol)}
+    const openStrategyModal=()=>el('strategyModal').classList.remove('hidden'),openScannerStrategyModal=()=>el('scannerStrategyModal').classList.remove('hidden');
+
+    function fetchDerivCandles(ds,tf,limit=160){return new Promise((res,rej)=>{const g=TF_SECONDS[tf]||900,ws=new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089'),to=setTimeout(()=>{try{ws.close()}catch(e){}rej(new Error('Deriv timeout'))},7000);ws.onopen=()=>ws.send(JSON.stringify({ticks_history:ds,adjust_start_time:1,count:limit,end:'latest',granularity:g,style:'candles'}));ws.onmessage=e=>{clearTimeout(to);try{const d=JSON.parse(e.data);ws.close();if(d.error)return rej(new Error(d.error.message));res((d.candles||[]).map(c=>({time:+c.epoch,open:+c.open,high:+c.high,low:+c.low,close:+c.close})).sort((a,b)=>a.time-b.time))}catch(err){rej(err)}};ws.onerror=()=>{clearTimeout(to);rej(new Error('Deriv WS error'))}})}
+    async function fetchOhlcBars(sym,tf,limit=180){
+      const clean=normFeed(sym);if(DERIV_MAP[clean])return await fetchDerivCandles(DERIV_MAP[clean],tf,limit);
+      for(const c of(FEED_ALIASES[clean]||[clean])){try{const r=await fetchT(`https://biquote.io/api/${encodeURIComponent(c)}/ohlc?interval=${encodeURIComponent(tf)}&limit=${limit}`,{},10000);if(r.ok){const d=await r.json(),m=new Map();for(const b of(d.bars||[])){const t=Math.floor(Date.parse(b.openTime)/1000);if(!isNaN(t))m.set(t,{time:t,open:+b.open,high:+b.high,low:+b.low,close:+b.close})}const a=[...m.values()].sort((x,y)=>x.time-y.time);if(a.length)return a}}catch(e){}}
+      if(clean==='BTCUSD'||clean==='ETHUSD'){const r=await fetchT(`https://api.binance.com/api/v3/klines?symbol=${clean==='BTCUSD'?'BTCUSDT':'ETHUSDT'}&interval=${encodeURIComponent(tf)}&limit=${limit}`,{},10000);if(r.ok)return(await r.json()).map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]}))}
+      throw new Error(`Feed unavailable for ${clean}. Use Screenshot.`);
+    }
+
+    const calcEma=(c,p)=>{const k=2/(p+1);let e=c[0];for(let i=1;i<c.length;i++)e=c[i]*k+e*(1-k);return e};
+    const addAutoLog=m=>el('autoBotLog').innerHTML=`<div><span class="pv-text">[${new Date().toLocaleTimeString()}]</span> ${m}</div>`+el('autoBotLog').innerHTML;
+    function minimizeConsole(){el('botConsoleCard').classList.add('hidden');if(autoBotTimer||botWorker)el('minimizedBotBar').classList.remove('hidden')}
+    async function requestKeepAwake(){try{if('wakeLock' in navigator&&!wakeLockObj){wakeLockObj=await navigator.wakeLock.request('screen');wakeLockObj.addEventListener('release',()=>wakeLockObj=null)}}catch(e){}}
+    function startBotLoop(){stopBotLoop();try{botWorker=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1),60000)`],{type:'application/javascript'})));botWorker.onmessage=()=>runAutoBotCycle(false)}catch(e){}autoBotTimer=setInterval(()=>{if(Date.now()-lastBotScanMs>=58000)runAutoBotCycle(false)},60000)}
+    function stopBotLoop(){if(botWorker){try{botWorker.terminate()}catch(e){}botWorker=null}if(autoBotTimer){clearInterval(autoBotTimer);autoBotTimer=null}}
+    function startAutoBot(s=false){localStorage.setItem('pv_bot_running','1');el('botConsoleCard').classList.toggle('hidden',s);el('minimizedBotBar').classList.toggle('hidden',!s);el('heroRing')?.classList.add('bot-active-ring');requestKeepAwake();if(autoBotTimer||botWorker)return;if(!metaRpcConn)addAutoLog('Note: Broker connecting/offline.');runAutoBotCycle(true);startBotLoop();if(!s)showToast('Villain Active',`${activeRobotConfig.symbol} ×${activeRobotConfig.maxTrades}`)}
+    function stopAutoBot(){localStorage.setItem('pv_bot_running','0');stopBotLoop();isBotScanning=false;if(wakeLockObj){try{wakeLockObj.release()}catch(e){}wakeLockObj=null}el('heroRing')?.classList.remove('bot-active-ring');el('minimizedBotBar').classList.add('hidden');addAutoLog('Villain stopped.');showToast('Stopped','Execution paused')}
+    function resumeBg(){if(localStorage.getItem('pv_bot_running')==='1'){requestKeepAwake();if(!autoBotTimer&&!botWorker)startBotLoop();if(Date.now()-lastBotScanMs>=45000)runAutoBotCycle(false)}}
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumeBg()});window.addEventListener('focus',resumeBg);window.addEventListener('pageshow',resumeBg);
+
+    async function executeParallelOrders(sym,lot,count,dir,entry,sl,tp){
+      const orders=[],tp1Half=entry&&tp?Number((entry+(tp-entry)*.55).toFixed(Math.max(2,((entry.toString().split('.')[1]||'').length)||2))):tp;
+      for(let i=0;i<count;i++){const t=(count>1&&i===0)?tp1Half:tp;orders.push(dir==='BUY'?metaRpcConn.createMarketBuyOrder(sym,lot,sl,t,{comment:'VillainBot'}):metaRpcConn.createMarketSellOrder(sym,lot,sl,t,{comment:'VillainBot'}))}
+      return await Promise.all(orders);
+    }
+
+    async function runAutoBotCycle(force=false){
+      if(isBotScanning&&(Date.now()-lastBotScanMs<35000)&&!force)return;
+      const key=el('inpApiKey').value.trim();if(!key){addAutoLog('Add Gemini Key under Settings.');return}
+      isBotScanning=true;lastBotScanMs=Date.now();
+      const cfg=activeRobotConfig,[entryTf,biasTf,minRR,minProb]=cfg.tradeMode==='SCALPING'?['15m','1h',1.2,65]:cfg.tradeMode==='INTRADAY'?['30m','4h',1.4,68]:cfg.tradeMode==='DAILY'?['4h','1d',1.6,70]:['1h','4h',1.5,70];
+      try{
+        let sameSym=[];
+        if(metaRpcConn){try{openPositionsCache=(await metaRpcConn.getPositions())||[];const rs=resolveBrokerSymbol(cfg.symbol).symbol;sameSym=openPositionsCache.filter(p=>p.symbol.toUpperCase()===rs.toUpperCase());if(cfg.autoBe){for(const p of sameSym){if(!p.stopLoss||!p.takeProfit)continue;const isB=(p.type||'').includes('BUY'),rk=Math.abs(p.openPrice-p.stopLoss),be=isB?p.stopLoss>=p.openPrice:p.stopLoss<=p.openPrice;if(!be&&rk>0&&(isB?p.currentPrice-p.openPrice:p.openPrice-p.currentPrice)>=rk){await metaRpcConn.modifyPosition(p.id,p.openPrice,p.takeProfit);addAutoLog(`🛡️ Auto-BE locked on ${p.symbol}`)}}}if(sameSym.length>=cfg.maxTrades){addAutoLog(`Holding ${sameSym.length}/${cfg.maxTrades} on ${rs}.`);return}}catch(e){}}
+        addAutoLog(`Scanning ${cfg.symbol} (${entryTf}/${biasTf} ${cfg.tradeMode})...`);
+        const [eb,bb]=await Promise.all([fetchOhlcBars(cfg.symbol,entryTf,210),fetchOhlcBars(cfg.symbol,biasTf,210)]);
+        const bc=bb.map(b=>b.close),ec=eb.map(b=>b.close),bp=bc[bc.length-1],be50=calcEma(bc,50),be200=calcEma(bc,200),ep=ec[ec.length-1],ee50=calcEma(ec,50);
+        let dir='NONE';if(bp>be50&&be50>be200&&ep>ee50)dir='BUY';else if(bp<be50&&be50<be200&&ep<ee50)dir='SELL';
+        if(dir==='NONE'){addAutoLog(`Skipped ${cfg.symbol}: No clear ${biasTf} EMA 50/200 trend.`);return}
+        if((cfg.execType==='BUY_ONLY'&&dir!=='BUY')||(cfg.execType==='SELL_ONLY'&&dir!=='SELL')){addAutoLog(`Trend ${dir} blocked by ${cfg.execType}.`);return}
+        if(sameSym.some(p=>((p.type||'').includes('BUY')?'BUY':'SELL')!==dir)){addAutoLog(`Blocked ${dir}: Opposite trade open.`);return}
+        const raw=await callGemini(el('inpModel').value.trim(),key,`${el('txtBotScript').value||DEFAULT_SCRIPT}\n\n${JSON_SCHEMA}`,[{role:'user',parts:[{text:`Analyze LIVE ${cfg.symbol} (${entryTf}/${biasTf}). LOCKED TREND = ${dir} ONLY. Last 30 ${entryTf} bars: ${eb.slice(-30).map(b=>`[O:${b.open},H:${b.high},L:${b.low},C:${b.close}]`).join(' ')}. Only output ${dir} if clean ICT+SMC+CRT setup with R:R >= 1:${minRR}; else WAIT. Strict JSON.`}]}],true);
+        const m=raw.match(/\{[\s\S]*\}/);if(!m)return;const p=JSON.parse(m[0]),sig=(p.signal||'WAIT').toUpperCase(),slN=Number(p.stop_loss),tpN=Number(p.take_profit);
+        if(sig!==dir||Number(p.win_probability||0)<minProb||!slN||!tpN){addAutoLog(`${cfg.symbol}: WAIT (${p.win_probability||0}%).`);return}
+        const rr=Math.abs(tpN-ep)/Math.abs(ep-slN);if(rr<minRR){addAutoLog(`${cfg.symbol}: R:R 1:${rr.toFixed(2)} < 1:${minRR}.`);return}
+        renderResult(p,false);if(!metaRpcConn){addAutoLog(`A+ ${sig} found, broker offline.`);return}
+        const res=resolveBrokerSymbol(cfg.symbol);if(!res.verified&&brokerSymbols.length){addAutoLog(`${cfg.symbol} not on MT5.`);return}
+        const n=Math.max(1,cfg.maxTrades-sameSym.length);await executeParallelOrders(res.symbol,cfg.lot,n,sig,ep,slN,tpN);
+        addAutoLog(`🔥 EXECUTED ${n}× ${sig} ${cfg.lot} ${res.symbol}!`);speakText(`Eric, ${n} ${sig} orders executed on ${res.symbol}.`);await syncMt5Account();
+      }catch(err){addAutoLog(`${cfg.symbol} err: ${err.message}`)}finally{isBotScanning=false}
+    }
+
+    function setPlatform(p){mt5Platform=p;localStorage.setItem('gv_plat',p);el('btnPlatMt4').className=p==='mt4'?'py-1.5 rounded-lg font-bold pv-bg text-white':'py-1.5 rounded-lg font-bold text-slate-400';el('btnPlatMt5').className=p==='mt5'?'py-1.5 rounded-lg font-bold pv-bg text-white':'py-1.5 rounded-lg font-bold text-slate-400'}
+    el('mt5BrokerPreset').onchange=()=>{const b=SA_BROKERS[el('mt5BrokerPreset').value];if(b?.servers.length){el('mt5Server').value=b.servers[0];el('saServerList').innerHTML=b.servers.map(s=>`<option value="${s}"></option>`).join('')}saveAllSettings()};
+    async function waitSdk(ms=12000){const s=Date.now();while(typeof MetaApi==='undefined'&&Date.now()-s<ms)await new Promise(r=>setTimeout(r,400));return typeof MetaApi!=='undefined'}
+
+    async function connectMt5(silent=false){
+      const login=el('mt5Login').value.trim(),pass=el('mt5Password').value,server=el('mt5Server').value.trim(),accId=el('inpMetaAccountId').value.trim().replace(/\s+/g,''),token=el('inpMetaToken').value.trim().replace(/\s+/g,'');
+      if(!token){el('hdrConnPill').textContent='● OFFLINE';if(!silent)alert('Paste Host Robot Key first.');return}
+      el('hdrConnPill').textContent='● CONNECTING';if(!silent)el('btnConnectMt5').textContent='CONNECTING...';
+      if(!(await waitSdk())){el('hdrConnPill').textContent='● OFFLINE';if(!silent)alert('SDK loading, retry.');return}
+      try{
+        const Sdk=MetaApi.default||MetaApi,api=new Sdk(token);let acc=accId?await api.metatraderAccountApi.getAccount(accId):null;
+        if(!acc&&login){const l=await api.metatraderAccountApi.getAccountsWithInfiniteScrollPagination();acc=(l||[]).find(a=>String(a.login)===String(login))}
+        if(!acc){if(silent){el('hdrConnPill').textContent='● OFFLINE';return}if(!login||!pass||!server)throw new Error('Enter Login, Password & Server.');acc=await api.metatraderAccountApi.createAccount({login,password:pass,name:`${server}-${login}`,server,platform:mt5Platform,magic:123456,type:'cloud-g2'})}
+        el('inpMetaAccountId').value=acc.id;saveAllSettings();if(acc.state!=='DEPLOYED')await acc.deploy();await acc.waitConnected();
+        metaRpcConn=acc.getRPCConnection();await metaRpcConn.connect();await metaRpcConn.waitSynchronized();
+        try{brokerSymbols=(await metaRpcConn.getSymbols())||[];el('brokerSymbolsList').innerHTML=brokerSymbols.map(s=>`<option value="${s}"></option>`).join('')}catch(e){}
+        el('mt5ConnBadge').textContent=el('hdrConnPill').textContent='● CONNECTED';
+        el('mt5ConnBadge').className=el('hdrConnPill').className='px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        el('mt5ConnectedBox').classList.remove('hidden');el('mt5LiveNotice').textContent=`Connected: ${acc.server} (${acc.login}) ✓`;el('lblHomeBrokerSummary').textContent=`Connected: ${acc.server} (${acc.login})`;
+        await syncMt5Account();
+      }catch(e){el('hdrConnPill').textContent='● OFFLINE';if(!silent)alert('Broker Error: '+(e.message||e))}finally{el('btnConnectMt5').textContent='CONNECT TO BROKER'}
+    }
+    el('btnConnectMt5').onclick=()=>connectMt5(false);
+
+    async function syncMt5Account(){
+      if(!metaRpcConn)return;
+      try{
+        const [acc,pos]=await Promise.all([metaRpcConn.getAccountInformation(),metaRpcConn.getPositions()]);
+        el('mt5MetricsGrid').classList.remove('hidden');el('mt5Bal').textContent=`$${(+acc.balance).toFixed(2)}`;el('mt5Eq').textContent=`$${(+acc.equity).toFixed(2)}`;el('mt5Free').textContent=`$${(+acc.freeMargin).toFixed(2)}`;
+        openPositionsCache=Array.isArray(pos)?pos:[];
+        el('mt5PositionsList').innerHTML=openPositionsCache.length?openPositionsCache.map(p=>{const b=(p.type||'').includes('BUY'),pr=+(p.profit||0);return`<div class="p-2.5 rounded-xl bg-[#06070a] border border-white/10 flex justify-between items-center"><div><div class="mono font-bold">${p.symbol} <span class="${b?'text-emerald-400':'text-rose-400'}">${b?'BUY':'SELL'} ${p.volume}</span></div><div class="text-[10px] text-slate-400 mono">Open:${p.openPrice} SL:${p.stopLoss||'—'} TP:${p.takeProfit||'—'}</div></div><div class="text-right space-y-1"><div class="mono font-bold ${pr>=0?'text-emerald-300':'text-rose-300'}">${pr>=0?'+':''}$${pr.toFixed(2)}</div><div class="flex gap-1"><button onclick="inspectTradeOnChart('${p.id}')" class="px-2 py-0.5 rounded bg-white/10 pv-text text-[10px]">Chart</button><button onclick="movePosBE('${p.id}',${p.openPrice},${p.takeProfit||0})" class="px-2 py-0.5 rounded bg-white/10 text-emerald-300 text-[10px]">BE</button><button onclick="closePos('${p.id}')" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">Close</button></div></div></div>`}).join(''):'No open MT5 positions.';
+        renderTradeMonitorBar();
+      }catch(e){}
+    }
+    async function movePosBE(id,op,tp){if(!metaRpcConn)return;try{await metaRpcConn.modifyPosition(id,+op,tp?+tp:undefined);showToast('Breakeven','SL moved to entry');syncMt5Account()}catch(e){alert(e.message)}}
+    async function closePos(id){if(!metaRpcConn||!confirm('Close trade?'))return;try{await metaRpcConn.closePosition(id);showToast('Closed','Trade closed');syncMt5Account()}catch(e){alert(e.message)}}
+    el('btnViewAccInfo').onclick=syncMt5Account;
+    el('btnMt5Logout').onclick=()=>{metaRpcConn=null;brokerSymbols=[];openPositionsCache=[];el('mt5ConnBadge').textContent=el('hdrConnPill').textContent='● OFFLINE';el('mt5ConnectedBox').classList.add('hidden');renderTradeMonitorBar()};
+
+    function mkChart(boxId,h){const ch=LightweightCharts.createChart(el(boxId),{width:el(boxId).clientWidth||340,height:h,layout:{background:{color:'#06070a'},textColor:'#94a3b8'},grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},timeScale:{timeVisible:true,secondsVisible:false},rightPriceScale:{borderColor:'rgba(255,255,255,.1)'}});return{ch,cs:ch.addCandlestickSeries({upColor:'#10b981',downColor:'#f43f5e',borderUpColor:'#10b981',borderDownColor:'#f43f5e',wickUpColor:'#10b981',wickDownColor:'#f43f5e'}),e50:ch.addLineSeries({color:'#38bdf8',lineWidth:1.5,priceLineVisible:false}),e200:ch.addLineSeries({color:'#ef4444',lineWidth:1.5,priceLineVisible:false})}}
+    function setChartBars(o,bars){o.cs.setData(bars);const k50=2/51,k200=2/201;let a=bars[0].close,b=a;o.e50.setData(bars.map((x,i)=>{a=i?x.close*k50+a*(1-k50):x.close;return{time:x.time,value:a}}));o.e200.setData(bars.map((x,i)=>{b=i?x.close*k200+b*(1-k200):x.close;return{time:x.time,value:b}}));o.ch.timeScale().fitContent()}
+
+    function renderTradeMonitorBar(){
+      const bar=el('tradeOpenPositionsBar');
+      if(!openPositionsCache.length){bar.innerHTML='<span class="px-2.5 py-1 rounded-full bg-white/5 text-slate-400">No open trades — live feed</span>';el('tradeProgressCard').classList.add('hidden');drawTradeLines(null,null,null,null);return}
+      if(!selectedTradeId||!openPositionsCache.some(p=>p.id===selectedTradeId))selectedTradeId=openPositionsCache[0].id;
+      bar.innerHTML=openPositionsCache.map(p=>{const ac=p.id===selectedTradeId,b=(p.type||'').includes('BUY'),pr=+(p.profit||0);return`<button onclick="inspectTradeOnChart('${p.id}')" class="px-2.5 py-1 rounded-full border mono font-bold ${ac?'pv-bg text-white border-transparent':'bg-white/5 border-white/15 text-slate-200'}">${p.symbol} ${b?'BUY':'SELL'} (${pr>=0?'+':''}$${pr.toFixed(2)})</button>`}).join('');
+      const p=openPositionsCache.find(x=>x.id===selectedTradeId);if(!p)return;
+      el('tradeProgressCard').classList.remove('hidden');const b=(p.type||'').includes('BUY'),pr=+(p.profit||0);
+      el('tradeProgSide').textContent=b?'BUY':'SELL';el('tradeProgSide').className=`px-2.5 py-0.5 rounded-full text-[10px] font-black ${b?'bg-emerald-500/20 text-emerald-300':'bg-rose-500/20 text-rose-300'}`;
+      el('tradeProgLot').textContent=`${p.volume} lot • ${p.symbol}`;el('tradeProgProfit').textContent=`${pr>=0?'+':''}$${pr.toFixed(2)}`;el('tradeProgProfit').className=`mono font-black text-sm ${pr>=0?'text-emerald-300':'text-rose-300'}`;
+      el('tradeProgEntry').textContent=p.openPrice??'—';el('tradeProgCur').textContent=p.currentPrice??'—';el('tradeProgSL').textContent=p.stopLoss||'—';el('tradeProgTP').textContent=p.takeProfit||'—';
+      let pct=50;if(p.stopLoss&&p.takeProfit&&p.currentPrice){const sp=Math.abs(p.takeProfit-p.stopLoss);if(sp>0)pct=b?((p.currentPrice-p.stopLoss)/sp)*100:((p.stopLoss-p.currentPrice)/sp)*100}
+      el('tradeProgFill').style.width=`${Math.max(4,Math.min(100,pct))}%`;
+      el('btnTradeBE').onclick=()=>movePosBE(p.id,p.openPrice,p.takeProfit||0);el('btnTradeClose').onclick=()=>closePos(p.id);
+      drawTradeLines(p.openPrice,p.stopLoss,p.takeProfit,p.currentPrice);
+    }
+    function drawTradeLines(e,s,t,c){if(!tradeCandleSeries)return;tradePriceLines.forEach(l=>tradeCandleSeries.removePriceLine(l));tradePriceLines=[];if(e)tradePriceLines.push(tradeCandleSeries.createPriceLine({price:+e,color:'#fff',lineWidth:1.5,lineStyle:2,title:'ENTRY'}));if(s)tradePriceLines.push(tradeCandleSeries.createPriceLine({price:+s,color:'#f43f5e',lineWidth:2,title:'SL'}));if(t)tradePriceLines.push(tradeCandleSeries.createPriceLine({price:+t,color:'#10b981',lineWidth:2,title:'TP'}));if(c)tradePriceLines.push(tradeCandleSeries.createPriceLine({price:+c,color:'#38bdf8',lineWidth:1,lineStyle:1,title:'NOW'}))}
+    function inspectTradeOnChart(id){selectedTradeId=id;const p=openPositionsCache.find(x=>x.id===id);if(p){const fs=normFeed(p.symbol);if([...el('tradePairSelect').options].some(o=>o.value===fs))el('tradePairSelect').value=fs}switchTab('chart');loadTradeChart();renderTradeMonitorBar()}
+    async function loadTradeChart(){
+      const s=el('tradePairSelect').value,tf=el('tradeTfSelect').value;el('tradeChartErrBox').classList.add('hidden');el('tradeChartHeader').textContent=`${s} • ${tf.toUpperCase()}`;el('tradePriceBadge').textContent='Loading...';
+      try{tradeBarsCache=await fetchOhlcBars(s,tf,180);if(!tradeLwChart&&typeof LightweightCharts!=='undefined'){const o=mkChart('tradeChartBox',270);tradeLwChart=o.ch;tradeCandleSeries=o.cs;tradeEma50Series=o.e50;tradeEma200Series=o.e200}if(!tradeCandleSeries)throw new Error('Chart loading, tap Sync');setChartBars({ch:tradeLwChart,cs:tradeCandleSeries,e50:tradeEma50Series,e200:tradeEma200Series},tradeBarsCache);el('tradePriceBadge').textContent=tradeBarsCache[tradeBarsCache.length-1].close;const ap=openPositionsCache.find(p=>p.id===selectedTradeId);if(ap)drawTradeLines(ap.openPrice,ap.stopLoss,ap.takeProfit,ap.currentPrice)}catch(e){tradeBarsCache=[];el('tradePriceBadge').textContent='Offline';el('tradeChartErrBox').textContent=e.message;el('tradeChartErrBox').classList.remove('hidden')}
+    }
+    el('tradePairSelect').onchange=loadTradeChart;el('tradeTfSelect').onchange=loadTradeChart;el('btnRefreshTradeChart').onclick=async()=>{await syncMt5Account();await loadTradeChart()};
+
+    async function loadLiveChart(){
+      const s=el('livePair').value,tf=el('liveTf').value;el('liveErrBox').classList.add('hidden');el('liveChartHeader').textContent=`${s} • ${tf.toUpperCase()} • EMA 50/200`;el('livePriceBadge').textContent='Loading...';
+      try{liveBarsCache=await fetchOhlcBars(s,tf,180);if(!lwChart&&typeof LightweightCharts!=='undefined'){const o=mkChart('liveChartBox',260);lwChart=o.ch;candleSeries=o.cs;ema50Series=o.e50;ema200Series=o.e200}if(!candleSeries)throw new Error('Chart loading, tap Refresh');setChartBars({ch:lwChart,cs:candleSeries,e50:ema50Series,e200:ema200Series},liveBarsCache);el('livePriceBadge').textContent=liveBarsCache[liveBarsCache.length-1].close}catch(e){liveBarsCache=[];el('livePriceBadge').textContent='Offline';el('liveErrBox').textContent=e.message;el('liveErrBox').classList.remove('hidden')}
+    }
+    function drawSignalLines(e,s,t){if(!candleSeries)return;priceLines.forEach(l=>candleSeries.removePriceLine(l));priceLines=[];if(e)priceLines.push(candleSeries.createPriceLine({price:+e,color:'#fff',lineWidth:1,lineStyle:2,title:'ENTRY'}));if(s)priceLines.push(candleSeries.createPriceLine({price:+s,color:'#f43f5e',lineWidth:2,title:'SL'}));if(t)priceLines.push(candleSeries.createPriceLine({price:+t,color:'#10b981',lineWidth:2,title:'TP1'}))}
+    el('livePair').onchange=loadLiveChart;el('liveTf').onchange=loadLiveChart;el('btnRefreshLive').onclick=loadLiveChart;
+
+    function startScanAnim(type){const ov=el(type==='live'?'liveScanOverlay':'photoScanOverlay'),st=el(type==='live'?'liveScanStep':'photoScanStep'),b=el(type==='live'?'liveScanBar':'photoScanBar'),steps=[[25,'1/4 Reading Right Edge...'],[52,'2/4 Checking Zones & EMA...'],[78,'3/4 Checking Candle Trigger...'],[95,'4/4 Locking Entry, SL & TP...']];ov.classList.remove('hidden');let i=0;st.textContent=steps[0][1];b.style.width='25%';return setInterval(()=>{i=Math.min(i+1,3);st.textContent=steps[i][1];b.style.width=steps[i][0]+'%'},1000)}
+
+    el('btnAnalyzeLive').onclick=async()=>{
+      const key=el('inpApiKey').value.trim();if(!key)return alert('Add Gemini Key in Settings.');if(!liveBarsCache.length)await loadLiveChart();if(!liveBarsCache.length)return;
+      el('liveErrBox').classList.add('hidden');const tm=startScanAnim('live');
+      try{
+        const s=el('livePair').value,tf=el('liveTf').value,htf=(tf==='5m'||tf==='15m')?'1h':'4h',cl=liveBarsCache.map(b=>b.close);
+        let htfS='';try{const hb=await fetchOhlcBars(s,htf,60);htfS=`HTF(${htf}) EMA50=${calcEma(hb.map(b=>b.close),50).toFixed(4)} Price=${hb[hb.length-1].close}`}catch(e){}
+        let shot=null;try{shot=lwChart.takeScreenshot().toDataURL('image/png').split(',')[1]}catch(e){}
+        const parts=[{text:`Scan LIVE ${s} (${tf}). EMA50=${calcEma(cl,50).toFixed(4)}, EMA200=${calcEma(cl,200).toFixed(4)}. ${htfS}. Rightmost 35 bars: ${liveBarsCache.slice(-35).map(b=>`[O:${b.open},H:${b.high},L:${b.low},C:${b.close}]`).join(' ')}. Return JSON.`}];
+        if(shot)parts.push({inline_data:{mime_type:'image/png',data:shot}});
+        const raw=await callGemini(el('inpModel').value.trim(),key,`${el('txtScannerScript').value||DEFAULT_SCANNER_SCRIPT}\n\n${SCANNER_JSON_SCHEMA}`,[{role:'user',parts}],true);
+        const m=raw.match(/\{[\s\S]*\}/);if(!m)throw new Error('Invalid AI response.');const p=JSON.parse(m[0]);drawSignalLines(p.entry_price,p.stop_loss,p.take_profit);renderResult(p,true);
+      }catch(e){el('liveErrBox').textContent='Scan failed: '+e.message;el('liveErrBox').classList.remove('hidden')}finally{clearInterval(tm);el('liveScanOverlay').classList.add('hidden')}
+    };
+
+    [1,2].forEach(n=>{
+      el(`dropZone${n}`).onclick=e=>{if(e.target.id!==`btnClearImg${n}`)el(`fileInput${n}`).click()};
+      el(`fileInput${n}`).onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{imgs[n]=ev.target.result.split(',')[1];el(`previewFull${n}`).src=ev.target.result;el(`dropPlaceholder${n}`).classList.add('hidden');el(`previewContainer${n}`).classList.remove('hidden');el('btnScan').disabled=!imgs[1];el('errorBox').classList.add('hidden')};r.readAsDataURL(f)};
+      el(`btnClearImg${n}`).onclick=e=>{e.stopPropagation();imgs[n]=null;el(`fileInput${n}`).value='';el(`dropPlaceholder${n}`).classList.remove('hidden');el(`previewContainer${n}`).classList.add('hidden');el('btnScan').disabled=!imgs[1]};
+    });
+
+    el('btnScan').onclick=async()=>{
+      const key=el('inpApiKey').value.trim();if(!key){el('errorBox').textContent='Add Gemini Key in Settings.';el('errorBox').classList.remove('hidden');return}
+      el('errorBox').classList.add('hidden');el('btnScan').disabled=true;const tm=startScanAnim('photo');
+      try{
+        const parts=[{text:`Analyze ${imgs[2]?'2 timeframes':'this chart'} following the Scanner commands. Asset:${el('inpAssetHint').value||'Auto'}, TF:${el('selTfHint').value}. Return JSON.`},{inline_data:{mime_type:'image/png',data:imgs[1]}}];
+        if(imgs[2])parts.push({inline_data:{mime_type:'image/png',data:imgs[2]}});
+        const raw=await callGemini(el('inpModel').value.trim(),key,`${el('txtScannerScript').value||DEFAULT_SCANNER_SCRIPT}\n\n${SCANNER_JSON_SCHEMA}`,[{role:'user',parts}],true);
+        const m=raw.match(/\{[\s\S]*\}/);if(!m)throw new Error('Invalid AI response.');renderResult(JSON.parse(m[0]),true);
+      }catch(e){el('errorBox').textContent='Scan failed: '+e.message;el('errorBox').classList.remove('hidden')}finally{clearInterval(tm);el('photoScanOverlay').classList.add('hidden');el('btnScan').disabled=!imgs[1]}
+    };
+
+    function setScanSubMode(m){el('liveSection').classList.toggle('hidden',m!=='live');el('photoSection').classList.toggle('hidden',m!=='photo');el('btnModeLive').className=m==='live'?'py-2 rounded-xl text-xs font-bold pv-bg text-white':'py-2 rounded-xl text-xs font-bold text-slate-400';el('btnModePhoto').className=m==='photo'?'py-2 rounded-xl text-xs font-bold pv-bg text-white':'py-2 rounded-xl text-xs font-bold text-slate-400';if(m==='live'&&lwChart)setTimeout(()=>lwChart.applyOptions({width:el('liveChartBox').clientWidth}),40)}
+    function switchTab(n){
+      ['home','metatrader','chart','scanner','signals','settings'].forEach(t=>{el(`tab-${t}`).classList.toggle('hidden',t!==n);const b=el(`nav-${t}`);b.classList.toggle('pv-text',t===n);b.classList.toggle('bg-white/10',t===n);b.classList.toggle('text-slate-400',t!==n)});
+      if(tradeRefreshTimer){clearInterval(tradeRefreshTimer);tradeRefreshTimer=null}
+      if(n==='chart'){setTimeout(()=>{if(tradeLwChart)tradeLwChart.applyOptions({width:el('tradeChartBox').clientWidth});if(metaRpcConn)syncMt5Account();renderTradeMonitorBar();loadTradeChart()},60);tradeRefreshTimer=setInterval(()=>{if(metaRpcConn)syncMt5Account()},10000)}
+      if(n==='scanner')setTimeout(()=>{if(lwChart)lwChart.applyOptions({width:el('liveChartBox').clientWidth});if(!liveBarsCache.length)loadLiveChart()},60);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function resolveBrokerSymbol(r){const c=(r||'XAUUSD').replace(/[^A-Za-z0-9()]/g,'').toUpperCase();if(!brokerSymbols.length)return{symbol:(c==='NAS100'?'USTEC':c==='GER30'?'DE30':c)+(SA_BROKERS[el('mt5BrokerPreset').value]?.suffix||''),verified:false};for(const x of(SYMBOL_ALIASES[c]||[c+'m',c+'c',c])){const e=brokerSymbols.find(s=>s.toUpperCase()===x.toUpperCase());if(e)return{symbol:e,verified:true}}const p=brokerSymbols.find(s=>s.toUpperCase().startsWith(c));return p?{symbol:p,verified:true}:{symbol:c,verified:false}}
+
+    function renderResult(raw,sp=true){
+      lastScanData=raw;localStorage.setItem('pv_ict_scan',JSON.stringify(raw));const sig=(raw.signal||'NO TRADE').toUpperCase();currentSignalDir=sig;
+      const res=resolveBrokerSymbol(raw.symbol);el('inpExecSymbol').value=res.symbol;const nt=el('lblSymbolMatchNote');nt.classList.remove('hidden');
+      if(brokerSymbols.length){nt.className=res.verified?'text-[10px] mono text-emerald-300':'text-[10px] mono text-amber-300';nt.textContent=res.verified?`✓ Matched: ${res.symbol}`:`⚠ "${raw.symbol}" not on MT5`}else nt.classList.add('hidden');
+      el('badgePairTf').textContent=`${raw.symbol||'CHART'} — ${raw.timeframe||'1H'}`;el('lblTimeframesUsed').textContent=raw.timeframes_analyzed||raw.timeframe||'Scanner Output';
+      el('badgeSignal').className='px-3.5 py-1 rounded-full text-xs font-extrabold border '+(sig==='BUY'?'bg-emerald-500/20 text-emerald-300 border-emerald-500/50':sig==='SELL'?'bg-rose-500/20 text-rose-300 border-rose-500/50':'bg-amber-500/20 text-amber-300 border-amber-500/50');el('badgeSignal').textContent=sig;
+      const pr=Math.max(0,Math.min(100,Number(raw.win_probability||0)));el('lblProbPct').textContent=pr+'%';el('barProb').style.width=pr+'%';
+      if(raw.small_account_warning){el('smallAccWarnBox').classList.remove('hidden');el('lblSmallAccWarn').textContent=raw.small_account_warning}else el('smallAccWarnBox').classList.add('hidden');
+      el('lblSummary').textContent=raw.summary||'—';el('listTrend').innerHTML=(raw.trend_and_structure||['—']).map(x=>`<li>• ${x}</li>`).join('');el('listZones').innerHTML=(raw.key_zones||['—']).map(x=>`<li>• ${x}</li>`).join('');
+      el('outEntry').value=raw.entry_price??'';el('outSL').value=raw.stop_loss??'';el('outTP').value=raw.take_profit??'';el('outTP2').textContent=raw.tp2??'—';el('outTP3').textContent=raw.tp3??'—';recalculateRR();
+      if(sp){const h=JSON.parse(localStorage.getItem('pv_ict_history')||'[]');h.unshift({time:new Date().toLocaleTimeString(),symbol:raw.symbol,tf:raw.timeframe,signal:sig,prob:pr,entry:raw.entry_price});localStorage.setItem('pv_ict_history',JSON.stringify(h.slice(0,15)));renderHistory();switchTab('signals');speakCurrentSignal()}
+    }
+
+    function recalculateRR(){const e=parseFloat(el('outEntry').value),s=parseFloat(el('outSL').value),t=parseFloat(el('outTP').value);if(isNaN(e)||isNaN(s)||e===s){el('outRR').textContent='—';return}const d=Math.abs(e-s),b=currentSignalDir==='BUY'||(currentSignalDir!=='SELL'&&s<e),dec=Math.max(2,Math.min(5,((e.toString().split('.')[1]||'').length)||2)),be=(e+(b?1:-1)*d*1.5).toFixed(dec);el('outRR').textContent=!isNaN(t)?`1:${(Math.abs(t-e)/d).toFixed(2)} • BE@${be}`:`BE@${be}`;if(el('outTP2').textContent==='—')el('outTP2').textContent=(e+(b?1:-1)*d*4).toFixed(dec);if(el('outTP3').textContent==='—')el('outTP3').textContent=(e+(b?1:-1)*d*5).toFixed(dec)}
+    ['outEntry','outSL','outTP'].forEach(id=>el(id).oninput=recalculateRR);
+    const renderHistory=()=>{const h=JSON.parse(localStorage.getItem('pv_ict_history')||'[]');el('historyList').innerHTML=h.length?h.map(x=>`<div class="flex justify-between p-2 rounded-xl bg-[#06070a] border border-white/10"><div><span class="mono font-bold ${x.signal==='BUY'?'text-emerald-400':x.signal==='SELL'?'text-rose-400':'text-amber-300'}">${x.signal}</span> ${x.symbol} (${x.tf})</div><div class="mono text-slate-400">${x.prob}% • ${x.entry||'No Trade'}</div></div>`).join(''):'No scans yet.'};
+    el('btnClearHistory').onclick=()=>{localStorage.removeItem('pv_ict_history');renderHistory()};
+
+    el('btnExecMt5').onclick=async()=>{
+      if(!metaRpcConn)return alert('Connect broker under MT5 tab first.');const sym=el('inpExecSymbol').value.trim(),vol=parseFloat(el('inpExecLot').value)||.01,cnt=Math.max(1,parseInt(el('inpExecCount').value||'1',10)),e=parseFloat(el('outEntry').value),sl=parseFloat(el('outSL').value),tp=parseFloat(el('outTP').value);
+      if(currentSignalDir==='WAIT'||currentSignalDir==='NO TRADE'||isNaN(sl))return alert('Need BUY/SELL and SL first.');if(brokerSymbols.length&&!brokerSymbols.includes(sym))return alert(`"${sym}" not on MT5.`);if(!confirm(`Execute ${cnt}× ${currentSignalDir} ${vol} ${sym}?`))return;
+      try{el('btnExecMt5').textContent='Sending...';await executeParallelOrders(sym,vol,cnt,currentSignalDir,isNaN(e)?null:e,sl,isNaN(tp)?undefined:tp);showToast('Executed',`${cnt}× ${currentSignalDir} ${sym}`);await syncMt5Account();switchTab('chart')}catch(err){alert('Trade Error: '+err.message)}finally{el('btnExecMt5').textContent='⚡ Execute Order(s) on MT5'}
+    };
+
+    const showToast=(t,s)=>{el('toastTitle').textContent=t;el('toastSub').textContent=s;el('toastBox').classList.remove('hidden');clearTimeout(window._tT);window._tT=setTimeout(()=>el('toastBox').classList.add('hidden'),2400)};
+    const hexRgb=h=>{const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h);return m?`${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)}`:'239,68,68'};
+    function setThemeColor(h){document.documentElement.style.setProperty('--pv-accent',h);document.documentElement.style.setProperty('--pv-rgb',hexRgb(h));el('inpCustomColor').value=h;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',h);el('svgAuraStop')?.setAttribute('stop-color',h);document.querySelectorAll('.svg-eye').forEach(e=>e.setAttribute('fill',h));localStorage.setItem('pv_hex',h);syncHomeControls()}
+    el('inpCustomColor').oninput=e=>setThemeColor(e.target.value);
+    function toggleVoice(){voiceEnabled=!voiceEnabled;localStorage.setItem('pv_voice',voiceEnabled?'1':'0');el('btnToggleVoiceAcc').textContent=voiceEnabled?'🔊 ON':'🔇 OFF';if(!voiceEnabled)stopSpeaking();else speakText('Voice ready.')}
+    const stopSpeaking=()=>'speechSynthesis' in window&&window.speechSynthesis.cancel();
+    const speakText=t=>{if(!voiceEnabled||!('speechSynthesis' in window)||!t)return;try{window.speechSynthesis.cancel();setTimeout(()=>window.speechSynthesis.speak(new SpeechSynthesisUtterance(t.replace(/[*_`#✓]/g,''))),60)}catch(e){}};
+    const speakCurrentSignal=()=>{if(!lastScanData)return;const p=voiceEnabled;voiceEnabled=true;speakText(`${lastScanData.symbol} ${lastScanData.timeframe}. ${lastScanData.signal}. Entry ${lastScanData.entry_price||'no trade'}. SL ${lastScanData.stop_loss||'none'}. TP1 ${lastScanData.take_profit||'none'}. ${lastScanData.summary}`);voiceEnabled=p};
+    const openAiModal=()=>el('aiModal').classList.remove('hidden');
+    function updateSastClock(){const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Johannesburg',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()),g=t=>p.find(x=>x.type===t)?.value||'',d=g('weekday'),m=parseInt(g('hour'))*60+parseInt(g('minute'));el('lblSastClock').textContent=`${d} ${g('hour')}:${g('minute')} SAST`;el('lblSessionAdvice').textContent=(d==='Sat'||d==='Sun')?'🟢 Weekend — Deriv V75/V100 & BTCUSD Active':(m>=540&&m<=720)?'🟢 London Killzone (09:00–12:00)':(m>=930&&m<=1110)?'🟢 NY Killzone (15:30–18:30)':'🟡 Off-Killzone — Synthetics 24/7'}
+    setInterval(updateSastClock,15000);
+
+    async function loadUpcomingNews(){try{const r=await fetchT('https://biquote.io/api/calendar/upcoming?importance=high&limit=8',{},8000);if(!r.ok)throw 0;const d=await r.json();upcomingNewsCache=(Array.isArray(d)?d:(d.events||d.items||[])).slice(0,8);el('upcomingNewsList').innerHTML=upcomingNewsCache.map(ev=>`<div class="p-2 rounded-lg bg-[#06070a] flex justify-between"><span><strong class="pv-text">${ev.currency||'USD'}</strong> ${ev.title||ev.name}</span><span class="mono text-slate-400">${String(ev.time||ev.date||'').slice(0,16).replace('T',' ')}</span></div>`).join('')}catch(e){el('upcomingNewsList').textContent='Ask Villain anytime for NFP / FOMC / CPI!'}}
+
+    async function callGemini(primary,key,sys,contents,jsonMode=true){
+      const vf=fetchedGeminiModels.filter(m=>m.includes('flash')&&!/^gemini-(1\.|2\.0|2\.5)/i.test(m)),cp=/^gemini-(1\.|2\.0|2\.5)/i.test(primary)?'':primary;
+      const cands=[...new Set([cp,'gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash',...vf].filter(Boolean))];
+      let lastErr=null;
+      for(const m of cands.slice(0,6)){
+        const cfg={temperature:.2,maxOutputTokens:2048};if(jsonMode)cfg.responseMimeType='application/json';
+        const r=await fetchT(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,generationConfig:cfg})},18000);
+        const d=await r.json();if(!d.error)return d.candidates?.[0]?.content?.parts?.[0]?.text||'';
+        lastErr=d.error.message||'Error';if(/api key|api_key_invalid|permission_denied/i.test(lastErr))throw new Error(lastErr);
+        if(d.error.code!==404&&d.error.code!==429&&d.error.code!==503&&!/high demand|overloaded|quota|rate|429|503|404|not found|not supported|no longer available|deprecated|unavailable/i.test(lastErr))throw new Error(lastErr);
+      }
+      throw new Error(lastErr||'Busy');
+    }
+
+    el('btnTestApi').onclick=async()=>{const k=el('inpApiKey').value.trim(),b=el('lblApiTestStatus');if(!k)return alert('Paste Gemini Key.');b.classList.remove('hidden');b.textContent='Testing...';try{const t=await callGemini(el('inpModel').value.trim(),k,'Reply OK',[{role:'user',parts:[{text:'OK'}]}],false);b.className='text-[11px] p-2 rounded-lg bg-emerald-950/50 text-emerald-300';b.textContent=`✅ Connected! (${t.trim().slice(0,15)})`}catch(e){b.className='text-[11px] p-2 rounded-lg bg-rose-950/50 text-rose-300';b.textContent='❌ '+e.message}};
+    el('btnFetchModels').onclick=async()=>{const k=el('inpApiKey').value.trim();if(!k)return alert('Enter API key.');try{const r=await fetchT(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(k)}`);const d=await r.json();fetchedGeminiModels=(d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));localStorage.setItem('bp_gemini_models',JSON.stringify(fetchedGeminiModels));el('modelSuggestions').innerHTML=fetchedGeminiModels.map(m=>`<option value="${m}"></option>`).join('');showToast('Loaded',`${fetchedGeminiModels.length} models`)}catch(e){alert(e.message)}};
+
+    (()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;el('btnMic').onclick=()=>{if(!SR)return alert('Use Chrome.');if(isListening&&recognition){recognition.stop();return}stopSpeaking();recognition=new SR();recognition.lang='en-US';recognition.onstart=()=>{isListening=true;el('micStatus').classList.remove('hidden');el('btnMic').classList.add('pv-bg','text-white')};recognition.onresult=e=>{const t=e.results?.[0]?.[0]?.transcript;if(t)sendChatMessage(t)};recognition.onerror=recognition.onend=()=>{isListening=false;el('micStatus').classList.add('hidden');el('btnMic').classList.remove('pv-bg','text-white')};recognition.start()}})();
+
+    function appendChat(role,text){const box=el('chatMessages'),div=document.createElement('div');div.className=role==='user'?'ml-8 p-3 rounded-2xl pv-bg text-white':'mr-4 p-3 rounded-2xl bg-white/5 border border-white/10 whitespace-pre-line';div.innerHTML=role==='user'?text:`<strong class="pv-text block mb-1">Villain</strong>${text}`;box.appendChild(div);box.scrollTop=box.scrollHeight}
+    async function sendChatMessage(q){
+      const text=(q||el('inpChat').value).trim();if(!text)return;const key=el('inpApiKey').value.trim();if(!key)return alert('Add Gemini Key in Settings.');
+      el('inpChat').value='';appendChat('user',text);chatHistory.push({role:'user',parts:[{text}]});
+      const user=(el('inpUserName').value||'Eric').trim(),bot=(el('inpBrandName').value||'VILLAIN PRO').trim();
+      const sys=`Your name is ${bot}, speaking to ${user}. Talk naturally about everything — trading, news, Deriv V75, Gold, NAS100, and ABOUT YOURSELF & how you approach the market.
+SETTINGS: ${activeRobotConfig.symbol}, ${activeRobotConfig.tradeMode}, ${activeRobotConfig.execType}, Lot=${activeRobotConfig.lot}, MaxTrades=${activeRobotConfig.maxTrades}, AutoBE=${activeRobotConfig.autoBe}.
+ROBOT STRATEGY: ${el('txtBotScript').value||DEFAULT_SCRIPT}
+SCANNER RULES: ${el('txtScannerScript').value||DEFAULT_SCANNER_SCRIPT}
+BEST SAST TIMES: London Killzone (09:00-12:00 SAST) & NY Killzone (15:30-18:30 SAST) for Forex/Gold/Indices; avoid 15m around NFP/CPI/FOMC. Deriv V75/V100 & BTCUSD run 24/7.
+TIME: ${el('lblSastClock').textContent}. OPEN TRADES: ${JSON.stringify(openPositionsCache)}. LAST SCAN: ${JSON.stringify(lastScanData)}. NEWS: ${JSON.stringify(upcomingNewsCache)}. Keep replies clear (3-6 sentences).`;
+      try{const r=await callGemini(el('inpModel').value.trim(),key,sys,chatHistory.slice(-8),false);chatHistory.push({role:'model',parts:[{text:r}]});appendChat('model',r);speakText(r)}catch(e){appendChat('model','Error: '+e.message)}
+    }
+    el('btnSendChat').onclick=()=>sendChatMessage();el('inpChat').onkeydown=e=>{if(e.key==='Enter')sendChatMessage()};
+    el('inpHeroUpload').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{localStorage.setItem('pv_hero_img',ev.target.result);el('heroCustomImg').src=ev.target.result;el('heroCustomImg').classList.remove('hidden');el('heroDefaultSvg').classList.add('hidden');showToast('Saved','Avatar updated')};r.readAsDataURL(f)};
+
+    function saveAllSettings(){
+      localStorage.setItem('pv_brand',el('inpBrandName').value);document.querySelectorAll('.brand-name-text').forEach(n=>n.textContent=el('inpBrandName').value||'VILLAIN PRO');
+      localStorage.setItem('gv_user',el('inpUserName').value);localStorage.setItem('bp_provider',el('selProvider').value);localStorage.setItem('bp_model',el('inpModel').value);
+      localStorage.setItem('bp_apikey',el('inpApiKey').value);localStorage.setItem('bp_brk_preset',el('mt5BrokerPreset').value);
+      localStorage.setItem('bp_mt5_login',el('mt5Login').value);localStorage.setItem('bp_mt5_server',el('mt5Server').value);
+      localStorage.setItem('bp_meta_accid',el('inpMetaAccountId').value);localStorage.setItem('bp_meta_token',el('inpMetaToken').value);
+      el('lblGreetingBanner').textContent='👋 '+getGreeting();
+    }
+
+    function initSettings(){
+      const opts=PAIRS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+      el('tradePairSelect').innerHTML=el('livePair').innerHTML=el('cfgSymbol').innerHTML=opts;
+      el('allowedGrid').innerHTML=PAIRS.slice(0,10).map(([v])=>`<button onclick="openConfigModal('${v}')" class="px-2.5 py-1 rounded-full bg-white/10 border ${v.startsWith('V')?'pv-border pv-text':'border-white/20 text-white'} font-semibold">${v}</button>`).join('');
+      el('colorGrid').innerHTML=COLORS.map(([hex,name])=>`<button onclick="setThemeColor('${hex}')" class="p-2 rounded-xl bg-white/5 border border-white/10"><span class="block w-6 h-6 mx-auto rounded-full mb-1" style="background:${hex}"></span>${name}</button>`).join('');
+      setThemeColor(localStorage.getItem('pv_hex')||'#ef4444');setPlatform(mt5Platform);
+      el('btnToggleVoiceAcc').textContent=voiceEnabled?'🔊 ON':'🔇 OFF';
+      el('inpBrandName').value=localStorage.getItem('pv_brand')||'VILLAIN PRO';el('inpUserName').value=localStorage.getItem('gv_user')||'Eric';
+      el('txtBotScript').value=localStorage.getItem('gv_script2')||DEFAULT_SCRIPT;el('txtScannerScript').value=localStorage.getItem('gv_scanner_script')||'';
+      document.querySelectorAll('.brand-name-text').forEach(n=>n.textContent=el('inpBrandName').value);
+      const h=localStorage.getItem('pv_hero_img');if(h){el('heroCustomImg').src=h;el('heroCustomImg').classList.remove('hidden');el('heroDefaultSvg').classList.add('hidden')}
+      el('selProvider').value=localStorage.getItem('bp_provider')||'gemini';
+      let sm=localStorage.getItem('bp_model')||'gemini-3.5-flash-lite';if(/^gemini-(1\.|2\.0|2\.5)/i.test(sm)){sm='gemini-3.5-flash-lite';localStorage.setItem('bp_model',sm)}
+      el('inpModel').value=sm;el('inpApiKey').value=localStorage.getItem('bp_apikey')||'';
+      const brk=localStorage.getItem('bp_brk_preset')||'exness';el('mt5BrokerPreset').value=brk;
+      el('saServerList').innerHTML=(SA_BROKERS[brk]?.servers||[]).map(s=>`<option value="${s}"></option>`).join('');
+      el('mt5Login').value=localStorage.getItem('bp_mt5_login')||'';el('mt5Server').value=localStorage.getItem('bp_mt5_server')||'Exness-MT5Trial9';
+      el('inpMetaAccountId').value=localStorage.getItem('bp_meta_accid')||'';el('inpMetaToken').value=localStorage.getItem('bp_meta_token')||'';
+      syncHomeControls();updateSastClock();renderHistory();loadUpcomingNews();
+      if(lastScanData)renderResult(lastScanData,false);
+      el('lblGreetingBanner').textContent='👋 '+getGreeting();document.body.addEventListener('click',()=>speakGreeting(false),{once:true});
+      if(el('inpMetaToken').value.trim())connectMt5(true);else el('hdrConnPill').textContent='● OFFLINE';
+      if(localStorage.getItem('pv_bot_running')==='1')startAutoBot(true);
+    }
+
+    ['inpBrandName','inpUserName','selProvider','inpModel','inpApiKey','mt5BrokerPreset','mt5Login','mt5Server','inpMetaAccountId','inpMetaToken'].forEach(id=>el(id).oninput=saveAllSettings);
+    initSettings();
+  </script>
+</body>
+</html>
