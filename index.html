@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>BEAST — Eric's Multi-Pair HFT MA50/100 Grid + Scanner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    body { background: #070b14; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; padding-bottom: 90px; }
+    .card { background: #101726; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .inp { background: #080c16; border: 1px solid rgba(255, 255, 255, 0.14); color: #f8fafc; }
+    .inp:focus { outline: none; border-color: #f59e0b; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    @keyframes beastPulse { 0%, 100% { box-shadow: 0 0 24px rgba(245, 158, 11, 0.35); } 50% { box-shadow: 0 0 46px rgba(239, 68, 68, 0.65); } }
+    .beast-active { animation: beastPulse 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <div id="toast" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 border border-amber-500/50 text-xs font-bold text-amber-300 shadow-2xl"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#070b14]/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-md mx-auto px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span id="hdrDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span class="font-black tracking-wider text-sm text-amber-400 uppercase">BEAST</span>
+        <span id="hdrStateBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">STOPPED</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="hdrMtBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">MT5: OFFLINE</span>
+        <button onclick="openAiModal()" class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-bold">🎙️ AI</button>
+        <button onclick="toggleVoice()" id="btnVoiceToggle" class="px-2 py-1 rounded-full bg-white/10 text-xs font-bold">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-3">
+
+    <!-- ==================== PAGE 1: WALLPAPER / HOME ==================== -->
+    <section id="page-wallpaper" class="space-y-3.5">
+      <div onclick="beastSpeakGreeting(true)" class="card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer border-amber-500/30">
+        <div>
+          <div id="lblBeastGreeting" class="text-xs font-bold text-amber-300">Good evening, Eric! I am Beast.</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Tap anytime for Beast voice greeting &amp; session check</div>
+        </div>
+        <span class="text-base">🔊</span>
+      </div>
+
+      <div id="beastWallpaperBox" class="relative rounded-3xl overflow-hidden border border-amber-500/30 bg-[#050811] min-h-[430px] flex flex-col justify-between p-5 shadow-2xl">
+        <img id="customWallpaperImg" class="hidden absolute inset-0 w-full h-full object-cover object-center opacity-80 pointer-events-none" />
+        <svg id="defaultBeastSvg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 460" fill="none">
+          <defs>
+            <radialGradient id="beastAura" cx="50%" cy="38%" r="55%">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.45"/>
+              <stop offset="55%" stop-color="#dc2626" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#050811" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#020617"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="460" fill="url(#beastAura)"/>
+          <path d="M90 130 C70 75, 95 40, 130 70 L150 115 Z" fill="url(#armor)" stroke="#f59e0b" stroke-width="1.5"/>
+          <path d="M270 130 C290 75, 265 40, 230 70 L210 115 Z" fill="url(#armor)" stroke="#f59e0b" stroke-width="1.5"/>
+          <path d="M115 140 L180 95 L245 140 L232 230 L180 268 L128 230 Z" fill="url(#armor)" stroke="#64748b" stroke-width="1.5"/>
+          <path d="M135 162 L168 174 L162 184 L133 172 Z" fill="#f59e0b"/>
+          <path d="M225 162 L192 174 L198 184 L227 172 Z" fill="#f59e0b"/>
+          <path d="M150 228 L162 248 L172 230 M188 230 L198 248 L210 228" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/95 pointer-events-none"></div>
+
+        <div class="relative z-10 flex items-center justify-between text-[11px]">
+          <span id="lblHomeActivePairPill" class="px-3 py-1 rounded-full bg-black/70 border border-amber-500/40 text-amber-300 font-bold">XAUUSDm • MA50/100</span>
+          <div class="flex gap-1.5">
+            <label class="px-2.5 py-1 rounded-full bg-black/70 border border-white/20 text-white font-semibold cursor-pointer">
+              🖼️ Wallpaper
+              <input id="inpWallpaperUpload" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button onclick="resetWallpaper()" id="btnResetWallpaper" class="hidden px-2 py-1 rounded-full bg-black/70 border border-white/20 text-slate-300">✕</button>
+          </div>
+        </div>
+
+        <div class="relative z-10 text-center space-y-3 pt-20">
+          <div>
+            <h1 class="text-3xl font-black tracking-widest uppercase text-amber-400 drop-shadow-lg">BEAST</h1>
+            <p class="text-xs text-slate-200">Eric's Multi-Pair HFT MA50/100 Grid + Hedge</p>
+            <div id="lblWallpaperStatus" class="text-[11px] text-slate-300 mt-1 mono">Status: STOPPED • Tap START to trade</div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="startBeast()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">▶ START</button>
+            <button onclick="pauseBeast()" class="py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">⏸ PAUSE</button>
+            <button onclick="stopBeast()" class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">■ STOP</button>
+          </div>
+
+          <button onclick="speakDailyOpportunity()" class="w-full py-2.5 rounded-2xl bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg active:scale-95 transition">
+            🎙️ Tell Me Today's Opportunity &amp; Trend
+          </button>
+        </div>
+      </div>
+
+      <!-- Choose Pair(s) Right on Home -->
+      <div class="card rounded-2xl p-3.5 space-y-2.5 text-xs border-amber-500/30">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Choose Trading Pair(s)</span>
+          <label class="flex items-center gap-1.5 text-[10px] text-slate-300 cursor-pointer">
+            <input id="chkMultiPair" type="checkbox" onchange="saveAll()" class="accent-amber-500" />
+            <span>Trade All Checked</span>
+          </label>
+        </div>
+
+        <select id="selHomePair" onchange="selectPairPreset(this.value)" class="w-full inp rounded-xl px-3 py-2 font-bold text-xs">
+          <option value="XAUUSDm">XAUUSD (Gold)</option>
+          <option value="BTCUSDm">BTCUSD (Bitcoin • 24/7)</option>
+          <option value="ETHUSDm">ETHUSD (Ethereum • 24/7)</option>
+          <option value="EURUSDm">EURUSD (Euro / USD)</option>
+          <option value="GBPUSDm">GBPUSD (Pound / USD)</option>
+          <option value="USDJPYm">USDJPY (USD / Yen)</option>
+          <option value="GBPJPYm">GBPJPY (Pound / Yen)</option>
+          <option value="USTECm">USTEC / NAS100</option>
+          <option value="US30m">US30 (Dow Jones)</option>
+          <option value="DE30m">DE30 / GER40</option>
+          <option value="Volatility 75 Index">Volatility 75 (Deriv • 24/7)</option>
+          <option value="CUSTOM">Other / Custom Pair...</option>
+        </select>
+
+        <div id="pairWatchlistBar" class="flex flex-wrap gap-1.5"></div>
+
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] font-extrabold pt-1">
+          <button id="btnDirLong" onclick="setTradeDir('BUY_ONLY')" class="py-2 rounded-xl bg-white/10 text-slate-300">ONLY LONG</button>
+          <button id="btnDirBoth" onclick="setTradeDir('BOTH')" class="py-2 rounded-xl bg-amber-500 text-slate-950">LONG &amp; SHORT</button>
+          <button id="btnDirShort" onclick="setTradeDir('SELL_ONLY')" class="py-2 rounded-xl bg-white/10 text-slate-300">ONLY SHORT</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-300 text-[11px]">Beast talks over time:</span>
+          <div class="flex items-center gap-2">
+            <span id="lblSastSession" class="text-[10px] text-amber-400 font-bold">--:-- SAST</span>
+            <select id="selVoiceInterval" onchange="saveAll()" class="inp rounded-lg px-2 py-1 text-xs font-bold">
+              <option value="60000">1 min</option>
+              <option value="300000" selected>5 min</option>
+              <option value="900000">15 min</option>
+              <option value="0">Manual</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: METATRADER ==================== -->
+    <section id="page-metatrader" class="hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-extrabold text-amber-400">MetaTrader Connection</h2>
+        <p class="text-xs text-slate-400">Connect MT4/MT5 Demo via TickerAll + Cloudflare Relay</p>
+      </div>
+
+      <div class="card rounded-2xl p-4 space-y-3 text-xs border-amber-500/40">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">MT4 / MT5 Demo Account</h3>
+          <span id="mtConnStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300">OFFLINE</span>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Cloudflare Relay URL</label>
+          <input id="inpRelayUrl" type="url" placeholder="https://beast.yourname.workers.dev" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">TickerAll API Key (cf_api_...)</label>
+          <input id="inpTaKey" type="password" placeholder="Paste cf_api_... key here" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2.5 mono" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Platform</label>
+            <select id="selPlatform" onchange="updateSimulator()" class="w-full inp rounded-xl px-3 py-2 font-bold">
+              <option value="mt5">MetaTrader 5</option>
+              <option value="mt4">MetaTrader 4</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Broker Server</label>
+            <input id="inpMtServer" type="text" list="serverSuggestions" value="Exness-MT5Trial9" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono" />
+            <datalist id="serverSuggestions">
+              <option value="Exness-MT5Trial9"></option>
+              <option value="Exness-MT5Trial"></option>
+              <option value="Deriv-Demo"></option>
+              <option value="XMGlobal-MT5"></option>
+              <option value="HFMarketsSA-Demo"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">MT4/MT5 Demo Login ID</label>
+            <input id="inpMtLogin" type="text" inputmode="numeric" placeholder="e.g. 210495821" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">MT4/MT5 Demo Password</label>
+            <input id="inpMtPassword" type="password" placeholder="••••••••" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono" />
+          </div>
+        </div>
+
+        <button onclick="connectTickerAll()" id="btnConnectMt" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold uppercase tracking-wider">Connect MetaTrader</button>
+
+        <div id="mtLiveBox" class="hidden p-3 rounded-xl bg-[#080c16] border border-emerald-500/40 space-y-1">
+          <div class="flex justify-between items-center">
+            <span id="lblMtAccountInfo" class="mono font-bold text-emerald-300">Connected</span>
+            <span id="lblMtEquity" class="mono font-extrabold text-white text-sm">$0.00</span>
+          </div>
+          <div id="lblMtPeakDd" class="text-[10px] mono text-slate-300">Peak: $0.00 | Drawdown: 0.0% (Equity Stop: 50%)</div>
+        </div>
+      </div>
+
+      <!-- Open Positions -->
+      <div class="card rounded-2xl p-4 space-y-2.5 text-xs">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-white">Live Open MT4 / MT5 Positions</h3>
+          <button onclick="refreshMtAccount()" class="text-amber-400 font-bold">↻ Refresh</button>
+        </div>
+        <div id="mtOpenPositionsList" class="space-y-2 text-slate-400">Connect MetaTrader above to manage open trades.</div>
+        <button onclick="closeAllMtPositions()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">Emergency Close All Positions</button>
+      </div>
+
+      <!-- Grid + Hedge + Equity Stop Settings -->
+      <div class="card rounded-2xl p-4 space-y-3 text-xs border-amber-500/30">
+        <h3 class="text-sm font-bold text-amber-400">⚙️ Grid, Hedge &amp; Equity Stop Settings</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-[10px] text-slate-400 mb-1">Price Decimals</label><select id="selDigits" onchange="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2"><option value="3">3 Digits (Gold/JPY)</option><option value="2">2 Digits (BTC/Indices)</option><option value="5">5 Digits (EUR/GBP)</option></select></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Balance ($)</label><input id="inpBalance" type="number" value="5000" oninput="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Initial Lot</label><input id="inpInitLot" type="number" step="0.01" value="0.01" oninput="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Lot Mode</label><select id="selLotMode" onchange="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2"><option value="0">Additive (+Step)</option><option value="1">Multiplicative (×Mult)</option><option value="2">Fixed Lot</option></select></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Step / Multiplier</label><input id="inpStepLot" type="number" step="0.01" value="0.01" oninput="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Max Grid Orders</label><input id="inpMaxOrders" type="number" min="1" max="20" value="4" oninput="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Grid Distance (Price)</label><input id="inpGridDist" type="number" step="any" value="3.0" oninput="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">TP Distance (Price)</label><input id="inpTpDist" type="number" step="any" value="3.0" oninput="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Basket TP Target ($)</label><input id="inpBasketTpUsd" type="number" step="0.5" value="3.0" oninput="saveAll()" class="w-full inp rounded-xl px-2.5 py-2 mono text-emerald-300" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Hedge Trigger ($ Loss)</label><input id="inpHedgeTrigger" type="number" step="1" value="50" oninput="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2 mono text-amber-300" /></div>
+        </div>
+        <div><label class="block text-[10px] text-slate-400 mb-1">Equity Stop Limit (%)</label><input id="inpEqStopPct" type="number" step="1" min="5" max="95" value="50" oninput="updateSimulator()" class="w-full inp rounded-xl px-2.5 py-2 mono text-rose-300" /></div>
+        <div id="simSummary" class="p-2.5 rounded-xl bg-[#080c16] border border-white/10"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead><tr class="border-b border-white/10 text-slate-400"><th class="py-1">Order</th><th class="py-1">Lot</th><th class="py-1">Total</th><th class="py-1">Move</th></tr></thead>
+            <tbody id="simTableBody" class="mono"></tbody>
+          </table>
+        </div>
+        <textarea id="txtEaSettings" rows="8" readonly class="w-full inp rounded-xl p-2.5 mono text-[11px]"></textarea>
+        <button onclick="copyEaSettings()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">Copy EA Settings</button>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: CHART SCANNER ==================== -->
+    <section id="page-scanner" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-extrabold text-amber-400">Beast Chart Scanner</h2>
+          <p class="text-xs text-slate-400">Any Pair • MA50/100 Chart + Trade Screenshot</p>
+        </div>
+        <div class="flex gap-1">
+          <button onclick="startBeast()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-[11px]">▶ START</button>
+          <button onclick="stopBeast()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-[11px]">■ STOP</button>
+        </div>
+      </div>
+
+      <!-- Live HFT EA HUD -->
+      <div class="card rounded-2xl p-3 space-y-1 mono text-[11px] bg-[#060912] border-amber-500/30">
+        <div class="flex justify-between text-amber-400 font-bold">
+          <span>BEAST HFT MA50/100 EA</span>
+          <span id="hudRunTag">STOPPED</span>
+        </div>
+        <div id="hudEqLine" class="text-slate-200">Equity: $0.00 | Peak: $0.00 | DD: 0.0% (Limit 50%)</div>
+        <div id="hudBasketLine" class="text-slate-300">BUY: 0.00 lots | SELL: 0.00 lots | Float: $0.00 | Hedge: 0</div>
+        <div id="hudLastCheck" class="text-emerald-300">Last check: Waiting to start...</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl card">
+        <button id="btnScanModeLive" onclick="setScannerTabMode('live')" class="py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">📊 Live Chart</button>
+        <button id="btnScanModePhoto" onclick="setScannerTabMode('photo')" class="py-2 rounded-xl text-xs font-bold text-slate-300">📷 Upload Screenshot</button>
+      </div>
+
+      <!-- Live Chart Box -->
+      <div id="liveScannerBox" class="card rounded-2xl p-3.5 space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1">Choose / Type Any Pair</label>
+            <input id="inpScanSymbol" type="text" list="brokerSymList" value="XAUUSDm" onchange="onCustomSymbolChanged()" class="w-full inp rounded-xl px-2.5 py-2 mono font-bold" />
+            <datalist id="brokerSymList">
+              <option value="XAUUSDm"></option>
+              <option value="BTCUSDm"></option>
+              <option value="ETHUSDm"></option>
+              <option value="EURUSDm"></option>
+              <option value="GBPUSDm"></option>
+              <option value="USDJPYm"></option>
+              <option value="GBPJPYm"></option>
+              <option value="USTECm"></option>
+              <option value="US30m"></option>
+              <option value="DE30m"></option>
+              <option value="Volatility 75 Index"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1">Timeframe</label>
+            <select id="selScanTf" onchange="loadLiveChart()" class="w-full inp rounded-xl px-2.5 py-2 font-bold">
+              <option value="M5" selected>M5 (5m HFT)</option>
+              <option value="M15">M15 (15m)</option>
+              <option value="M30">M30 (30m)</option>
+              <option value="H1">H1 (1h)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Quick Pair Switch Chips -->
+        <div class="flex flex-wrap gap-1.5 text-[10px]">
+          <button onclick="selectPairPreset('XAUUSDm')" class="px-2 py-1 rounded-lg bg-white/10 text-amber-300 font-bold">XAUUSD</button>
+          <button onclick="selectPairPreset('BTCUSDm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">BTCUSD</button>
+          <button onclick="selectPairPreset('EURUSDm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">EURUSD</button>
+          <button onclick="selectPairPreset('GBPUSDm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">GBPUSD</button>
+          <button onclick="selectPairPreset('USDJPYm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">USDJPY</button>
+          <button onclick="selectPairPreset('GBPJPYm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">GBPJPY</button>
+          <button onclick="selectPairPreset('USTECm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">USTEC</button>
+          <button onclick="selectPairPreset('US30m')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">US30</button>
+        </div>
+
+        <div class="rounded-xl overflow-hidden border border-white/10 bg-[#080c16]">
+          <div class="flex items-center justify-between px-3 py-1.5 bg-white/5 border-b border-white/5 text-[10px] mono">
+            <span id="lblChartTitle" class="font-bold text-white">XAUUSDm • M5 • MA 50/100</span>
+            <span id="lblChartPrice" class="text-amber-400 font-bold">Loading...</span>
+          </div>
+          <div id="liveChartBox" class="w-full h-[265px]"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="loadLiveChart()" class="py-2.5 rounded-xl bg-white/10 text-white font-bold">↻ Refresh</button>
+          <button onclick="scanLiveChartWithAI(true)" id="btnScanLiveNow" class="col-span-2 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold uppercase">⚡ Scan Chart (Gemini AI)</button>
+        </div>
+        <p id="lblLiveErr" class="hidden text-rose-300 bg-rose-950/40 border border-rose-500/40 rounded-xl p-2 text-[11px]"></p>
+      </div>
+
+      <!-- Photo Upload Scanner -->
+      <div id="photoScannerBox" class="hidden card rounded-2xl p-4 space-y-3 text-xs">
+        <div onclick="el('fileInput1').click()" class="border-2 border-dashed border-white/20 rounded-xl p-4 text-center cursor-pointer bg-[#080c16]">
+          <input id="fileInput1" type="file" accept="image/*" class="hidden" />
+          <div id="photoPrompt1" class="text-amber-400 font-bold">1. Tap to Upload Chart Screenshot</div>
+          <img id="photoPreview1" class="hidden w-full max-h-48 object-contain rounded-lg mt-2" />
+        </div>
+        <button onclick="scanUploadedPhoto()" id="btnScanPhoto" disabled class="w-full py-2.5 rounded-xl bg-amber-500 disabled:opacity-40 text-slate-950 font-extrabold uppercase">Analyze Uploaded Screenshot</button>
+      </div>
+
+      <!-- Chart Screenshot Where You See Your Trades -->
+      <div class="card rounded-2xl p-3.5 space-y-2.5 text-xs border-amber-500/30">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-amber-400">📸 Chart Screenshot (Your Trades)</h3>
+            <div id="lblShotTime" class="text-[10px] text-slate-400">Shows MA50, MA100 &amp; your open MT5 trades</div>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="captureTradeScreenshot()" class="px-2.5 py-1 rounded-lg bg-white/10 text-white font-bold text-[11px]">📸 Snap</button>
+            <button onclick="downloadTradeScreenshot()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold text-[11px]">Save</button>
+          </div>
+        </div>
+        <div class="rounded-xl overflow-hidden border border-white/10 bg-[#080c16] min-h-[140px] flex items-center justify-center">
+          <img id="tradeScreenshotImg" class="hidden w-full object-contain" />
+          <span id="lblNoShot" class="text-[11px] text-slate-500 p-4 text-center">Tap "↻ Refresh" or start Beast to see your chart screenshot with open trades.</span>
+        </div>
+      </div>
+
+      <!-- Gemini API Key + Custom Scanner Strategy -->
+      <div class="card rounded-2xl p-4 space-y-2.5 text-xs border-amber-500/30">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-amber-400">🔑 Gemini AI Key (For Chart Scanner &amp; Voice)</h3>
+          <button onclick="testGeminiConnection()" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px]">Test Key</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <input id="inpGeminiKey" type="password" placeholder="Paste Gemini Key (AIza...)" oninput="saveAll()" class="col-span-2 inp rounded-xl px-3 py-2 mono" />
+          <input id="inpGeminiModel" type="text" value="gemini-3.5-flash-lite" oninput="saveAll()" class="inp rounded-xl px-2 py-2 mono text-[11px]" />
+        </div>
+        <div id="lblGeminiStatus" class="hidden text-[11px] p-2 rounded-lg bg-[#080c16] border border-white/10"></div>
+
+        <div class="pt-2 border-t border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-white">📜 Your Own Scanner Strategy</h4>
+            <button onclick="resetCustomStrategy()" class="text-[11px] text-amber-400 font-bold">Reset Default</button>
+          </div>
+          <textarea id="txtCustomStrategy" rows="6" class="w-full inp rounded-xl p-2.5 mono text-[11px] text-slate-200"></textarea>
+          <button onclick="saveCustomStrategy()" class="w-full py-2 rounded-xl bg-white/10 text-white font-bold">Save My Scanner Strategy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 4: TRADES & LOG ==================== -->
+    <section id="page-trades" class="hidden space-y-4">
+      <div class="card rounded-2xl p-4 space-y-3 text-xs border-amber-500/30">
+        <div class="flex items-center justify-between">
+          <div>
+            <div id="sigPairTf" class="text-base font-extrabold mono text-white">WAITING FOR SCAN</div>
+            <div id="sigStrategyTag" class="text-[10px] text-slate-400">MA50/100 Grid + Scanner Analysis</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="sigBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-800 text-slate-300">WAIT</span>
+            <button onclick="speakCurrentSignalReport()" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 font-bold text-[11px]">🔊</button>
+          </div>
+        </div>
+        <p id="sigSummary" class="text-xs text-slate-200 leading-relaxed">Start Beast on Home or tap Scan Chart on Scanner.</p>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-2 rounded-xl bg-[#080c16] border border-white/10"><div class="text-[10px] text-slate-400">Entry</div><input id="sigEntry" type="number" step="any" class="w-full bg-transparent mono font-bold text-white focus:outline-none" /></div>
+          <div class="p-2 rounded-xl bg-rose-950/30 border border-rose-500/40"><div class="text-[10px] text-rose-400">Stop Loss</div><input id="sigSL" type="number" step="any" class="w-full bg-transparent mono font-bold text-rose-300 focus:outline-none" /></div>
+          <div class="p-2 rounded-xl bg-emerald-950/30 border border-emerald-500/40"><div class="text-[10px] text-emerald-400">Take Profit</div><input id="sigTP" type="number" step="any" class="w-full bg-transparent mono font-bold text-emerald-300 focus:outline-none" /></div>
+        </div>
+        <button onclick="executeManualSignalOrder()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">⚡ Open Trade on MT5 Now</button>
+      </div>
+
+      <div class="card rounded-2xl p-4 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Beast Activity Log</h3>
+          <button onclick="el('beastLog').innerHTML=''" class="text-[11px] text-slate-400">Clear</button>
+        </div>
+        <div id="beastLog" class="bg-[#080c16] border border-white/10 rounded-xl p-2.5 mono text-[11px] text-slate-300 h-52 overflow-y-auto space-y-1">
+          <div>Beast Multi-Pair HFT MA50/100 Grid + Hedge ready for Eric.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- AI Voice / Chat Mentor Modal -->
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card border-amber-500/40 rounded-2xl max-w-md w-full p-4 flex flex-col h-[78vh]">
+      <div class="flex justify-between items-center pb-2 border-b border-white/10">
+        <div>
+          <h3 class="text-sm font-bold text-amber-400">Beast — Eric's Trading Mentor</h3>
+          <p class="text-[10px] text-slate-400">Ask about trades, SL, TP, MA50/100 trend, or daily opportunities</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="stopSpeaking()" class="text-[10px] px-2 py-1 rounded bg-white/10 text-slate-300">Mute</button>
+          <button onclick="el('aiModal').classList.add('hidden')" class="text-slate-400 text-sm">✕</button>
+        </div>
+      </div>
+      <div id="chatMessages" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs">
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-slate-200"><strong class="text-amber-400 block mb-1">Beast</strong>Hey Eric! Ask me anything about any pair, open trades, SL, TP, MA50/100 trend, or today's opportunities!</div>
+      </div>
+      <div class="flex gap-2 pt-2 items-center">
+        <button id="btnMic" type="button" class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">🎤</button>
+        <input id="inpChat" type="text" placeholder="Talk or type to Beast..." class="flex-1 inp rounded-xl px-3 py-2 text-xs" />
+        <button onclick="sendChatMessage()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Send</button>
+      </div>
+      <div id="micStatus" class="hidden text-[10px] text-amber-400 pt-1 text-center font-semibold">Listening...</div>
+    </div>
+  </div>
+
+  <!-- 4-Page Bottom Navigation -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-40 bg-[#0d1322]/95 backdrop-blur-md border border-white/10 rounded-2xl p-1.5 shadow-2xl">
+    <div class="grid grid-cols-4 gap-1">
+      <button id="nav-wallpaper" onclick="switchPage('wallpaper')" class="py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-[11px] flex flex-col items-center"><span>🖼️</span><span>Home</span></button>
+      <button id="nav-metatrader" onclick="switchPage('metatrader')" class="py-2 rounded-xl text-slate-300 font-bold text-[11px] flex flex-col items-center"><span>📈</span><span>MetaTrader</span></button>
+      <button id="nav-scanner" onclick="switchPage('scanner')" class="py-2 rounded-xl text-slate-300 font-bold text-[11px] flex flex-col items-center"><span>🔍</span><span>Scanner</span></button>
+      <button id="nav-trades" onclick="switchPage('trades')" class="py-2 rounded-xl text-slate-300 font-bold text-[11px] flex flex-col items-center"><span>📊</span><span>Trades</span></button>
+    </div>
+  </nav>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+
+    const PAIR_PROFILES = {
+      XAUUSD:  { grid: 3.0,    tp: 3.0,    decimals: 3 },
+      GOLD:    { grid: 3.0,    tp: 3.0,    decimals: 2 },
+      BTCUSD:  { grid: 150.0,  tp: 150.0,  decimals: 2 },
+      ETHUSD:  { grid: 15.0,   tp: 15.0,   decimals: 2 },
+      USTEC:   { grid: 25.0,   tp: 25.0,   decimals: 2 },
+      NAS100:  { grid: 25.0,   tp: 25.0,   decimals: 2 },
+      US30:    { grid: 40.0,   tp: 40.0,   decimals: 2 },
+      DE30:    { grid: 25.0,   tp: 25.0,   decimals: 2 },
+      GER40:   { grid: 25.0,   tp: 25.0,   decimals: 2 },
+      EURUSD:  { grid: 0.0020, tp: 0.0020, decimals: 5 },
+      GBPUSD:  { grid: 0.0020, tp: 0.0020, decimals: 5 },
+      AUDUSD:  { grid: 0.0020, tp: 0.0020, decimals: 5 },
+      USDCAD:  { grid: 0.0020, tp: 0.0020, decimals: 5 },
+      USDJPY:  { grid: 0.20,   tp: 0.20,   decimals: 3 },
+      GBPJPY:  { grid: 0.25,   tp: 0.25,   decimals: 3 },
+      EURJPY:  { grid: 0.20,   tp: 0.20,   decimals: 3 },
+      V75:     { grid: 1500.0, tp: 1500.0, decimals: 2 }
+    };
+
+    const WATCHLIST_PRESETS = ['XAUUSDm', 'BTCUSDm', 'EURUSDm', 'GBPUSDm', 'USDJPYm', 'GBPJPYm', 'USTECm', 'US30m'];
+
+    const DEFAULT_SCAN_STRATEGY = `Multi-Pair HFT MA50/100 Grid + Hedge + Equity Stop Strategy:
+1. TREND FILTER: Calculate MA50 and MA100 on M5.
+   - BUY only when Price > MA50 and MA50 > MA100.
+   - SELL only when Price < MA50 and MA50 < MA100.
+   - Block counter-trend entries (e.g. if MA50 is below MA100, block BUY).
+2. GRID BASKET: Start with Initial Lot, add +Step each Grid Distance move against entry up to Max Grid Orders.
+3. TAKE PROFIT: Single TP on each trade; Basket TP ($) closes all grid orders together in net profit.
+4. AUTO-HEDGE: When floating drawdown hits Hedge Trigger ($), open an opposite Hedge order equal to Basket Lots + 0.01.
+5. EQUITY STOP: Track Peak Equity. If drawdown hits Equity Stop Limit (%), close all trades and stop trading.`;
+
+    const JSON_SCHEMA = `Return ONLY valid JSON:
+{
+  "symbol": "string",
+  "timeframe": "string",
+  "signal": "BUY" | "SELL" | "WAIT",
+  "win_probability": number (0-100),
+  "summary": "2-3 sentence explanation of MA50/100 trend and today's opportunity",
+  "entry_price": number | null,
+  "stop_loss": number | null,
+  "take_profit": number | null
+}`;
+
+    const DERIV_MAP = { V75: 'R_75', 'V75(1S)': '1HZ75V', V100: 'R_100', V50: 'R_50', STEP: 'STPUSD' };
+    const TF_SECONDS = { M5: 300, M15: 900, M30: 1800, H1: 3600 };
+
+    let beastState = 'STOPPED', tradeDir = localStorage.getItem('beast_dir') || 'BOTH';
+    let checkedPairs = JSON.parse(localStorage.getItem('beast_checked_pairs') || '["XAUUSDm","BTCUSDm"]');
+    let voiceEnabled = localStorage.getItem('beast_voice') !== '0';
+    let voiceTimer = null, bgWorker = null, audioCtx = null, wakeLockObj = null, lastCycleAt = 0, cycleRunning = false;
+    let taAccountId = localStorage.getItem('beast_ta_accid') || '', mtConnected = false, mtBalance = 0, mtEquity = 0, peakEquity = Number(localStorage.getItem('beast_peak_eq') || 0);
+    let mtPositionsCache = [], mtSymbolsCache = [];
+    let lwChart = null, candleSeries = null, ma50Series = null, ma100Series = null, liveBarsCache = [], priceLines = [];
+    let uploadedPhotoB64 = null, lastSignal = JSON.parse(localStorage.getItem('pv_ict_scan') || 'null'), chatHistory = [], recognition = null, isListening = false;
+
+    function showToast(msg) { const t = el('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(window._bt); window._bt = setTimeout(() => t.classList.add('hidden'), 2400); }
+    function logBeast(msg) { const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Johannesburg', hour12: false }); el('beastLog').innerHTML = `<div><span class="text-amber-400">[${time}]</span> ${msg}</div>` + el('beastLog').innerHTML; }
+
+    function switchPage(page) {
+      ['wallpaper', 'metatrader', 'scanner', 'trades'].forEach(p => {
+        el(`page-${p}`).classList.toggle('hidden', p !== page);
+        el(`nav-${p}`).className = p === page ? 'py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-[11px] flex flex-col items-center' : 'py-2 rounded-xl text-slate-300 font-bold text-[11px] flex flex-col items-center';
+      });
+      if (page === 'scanner') setTimeout(() => { if (!lwChart) initLiveChart(); if (lwChart) lwChart.applyOptions({ width: el('liveChartBox').clientWidth }); if (!liveBarsCache.length) loadLiveChart(); }, 60);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---- PAIR MATCHING & PROFILE HELPERS ----
+    function resolveBrokerSymbol(sym) {
+      if (!mtSymbolsCache.length) return sym;
+      if (mtSymbolsCache.includes(sym)) return sym;
+      const base = sym.replace(/(m|c)$/i, '').toUpperCase();
+      return mtSymbolsCache.find(s => s.toUpperCase() === sym.toUpperCase())
+        || mtSymbolsCache.find(s => s.toUpperCase() === base + 'M')
+        || mtSymbolsCache.find(s => s.toUpperCase() === base)
+        || mtSymbolsCache.find(s => s.toUpperCase().startsWith(base))
+        || sym;
+    }
+
+    function getPairProfile(sym) {
+      const clean = sym.replace(/(m|c)$/i, '').toUpperCase();
+      if (clean.includes('VOLATILITY 75') || clean === 'V75') return PAIR_PROFILES.V75;
+      for (const k of Object.keys(PAIR_PROFILES)) { if (clean.includes(k)) return PAIR_PROFILES[k]; }
+      return { grid: Number(el('inpGridDist').value) || 0.0020, tp: Number(el('inpTpDist').value) || 0.0020, decimals: Number(el('selDigits').value) || 5 };
+    }
+
+    function applyPairDefaults(sym) {
+      const prof = getPairProfile(sym);
+      el('inpGridDist').value = prof.grid;
+      el('inpTpDist').value = prof.tp;
+      el('selDigits').value = String(prof.decimals);
+      updateSimulator();
+    }
+
+    function renderWatchlistBar() {
+      el('pairWatchlistBar').innerHTML = WATCHLIST_PRESETS.map(p => {
+        const active = checkedPairs.includes(p);
+        return `<button onclick="toggleCheckedPair('${p}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${active ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-[#080c16] text-slate-300 border-white/15'}">${active ? '✓ ' : ''}${p.replace(/m$/,'')}</button>`;
+      }).join('');
+    }
+
+    function toggleCheckedPair(p) {
+      const resolved = resolveBrokerSymbol(p);
+      if (checkedPairs.includes(p)) {
+        if (checkedPairs.length > 1) checkedPairs = checkedPairs.filter(x => x !== p);
+      } else {
+        checkedPairs.push(p);
+      }
+      localStorage.setItem('beast_checked_pairs', JSON.stringify(checkedPairs));
+      renderWatchlistBar();
+      selectPairPreset(resolved, false);
+    }
+
+    function selectPairPreset(val, updateDropdown = true) {
+      if (val === 'CUSTOM') {
+        const custom = prompt('Enter exact broker symbol (e.g. XAGUSDm, USDCADm, Volatility 75 Index):', el('inpScanSymbol').value);
+        if (!custom) return;
+        val = custom.trim();
+      }
+      const sym = resolveBrokerSymbol(val);
+      el('inpScanSymbol').value = sym;
+      if (updateDropdown && [...el('selHomePair').options].some(o => o.value === val)) el('selHomePair').value = val;
+      el('lblHomeActivePairPill').textContent = `${sym} • MA50/100`;
+      applyPairDefaults(sym);
+      saveAll();
+      loadLiveChart();
+      showToast(`Pair selected: ${sym}`);
+    }
+
+    function onCustomSymbolChanged() {
+      const sym = resolveBrokerSymbol(el('inpScanSymbol').value.trim());
+      el('inpScanSymbol').value = sym;
+      el('lblHomeActivePairPill').textContent = `${sym} • MA50/100`;
+      applyPairDefaults(sym);
+      saveAll();
+      loadLiveChart();
+    }
+
+    // ---- SAST CLOCK & VOICE ----
+    function getSastInfo() {
+      const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Johannesburg', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+      const g = (t) => p.find(x => x.type === t)?.value || '';
+      const d = g('weekday'), hr = parseInt(g('hour') || '12', 10), min = parseInt(g('minute') || '0', 10), mins = hr * 60 + min;
+      let session = 'Asian / Off-Killzone — good for steady MA50/100 scalps or 24/7 BTCUSD';
+      if (d === 'Sat' || d === 'Sun') session = 'Weekend — Forex & Gold are closed, BTCUSD and ETHUSD run 24/7';
+      else if (mins >= 540 && mins <= 720) session = 'London Killzone — strong movement across Gold, EURUSD, GBPUSD and GBPJPY';
+      else if (mins >= 930 && mins <= 1110) session = 'New York Killzone — high liquidity on Gold, NAS100, US30 and USD pairs';
+      el('lblSastSession').textContent = `${d} ${g('hour')}:${g('minute')} SAST`;
+      return { d, hr, timeStr: `${g('hour')}:${g('minute')}`, session };
+    }
+    setInterval(getSastInfo, 15000);
+
+    function speakText(text, force = false) {
+      if ((!voiceEnabled && !force) || !('speechSynthesis' in window) || !text) return;
+      try { window.speechSynthesis.cancel(); setTimeout(() => { const u = new SpeechSynthesisUtterance(text.replace(/[*_`#✓]/g, '')); u.rate = 0.98; window.speechSynthesis.speak(u); }, 60); } catch (e) {}
+    }
+    function stopSpeaking() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled; localStorage.setItem('beast_voice', voiceEnabled ? '1' : '0');
+      el('btnVoiceToggle').textContent = voiceEnabled ? '🔊' : '🔇';
+      if (!voiceEnabled) stopSpeaking(); else speakText('Eric, Beast voice is active.', true);
+    }
+
+    function beastSpeakGreeting(force = false) {
+      const s = getSastInfo(), greet = s.hr >= 5 && s.hr < 12 ? 'Good morning' : s.hr >= 12 && s.hr < 17 ? 'Good afternoon' : 'Good evening';
+      el('lblBeastGreeting').textContent = `${greet}, Eric! I am Beast.`;
+      speakText(`${greet}, Eric! I am Beast. It is ${s.timeStr} South Africa time. ${s.session}.`, force);
+    }
+
+    function speakCurrentSignalReport() {
+      if (!lastSignal) { beastSpeakGreeting(true); return; }
+      const s = lastSignal;
+      speakText(`${s.symbol} ${s.timeframe} signal is ${s.signal}. Entry ${s.entry_price || 'market'}. Stop loss ${s.stop_loss || 'managed by hedge'}. Take profit ${s.take_profit || 'grid TP'}. ${s.summary || ''}`, true);
+    }
+
+    async function speakDailyOpportunity() {
+      const s = getSastInfo(), sym = el('inpScanSymbol').value.trim(), key = el('inpGeminiKey').value.trim();
+      showToast('Beast preparing briefing...');
+      if (!liveBarsCache.length) { try { await loadLiveChart(); } catch (e) {} }
+      const closes = liveBarsCache.map(b => b.close);
+      const price = closes[closes.length - 1] || 0;
+      const ma50 = closes.length ? calcSMA(closes, 50) : 0, ma100 = closes.length ? calcSMA(closes, 100) : 0;
+      const trendStr = ma50 > ma100 ? 'bullish with MA50 above MA100' : ma50 < ma100 ? 'bearish with MA50 below MA100' : 'flat';
+      const posTxt = mtPositionsCache.length
+        ? mtPositionsCache.map(p => `${p.symbol} ${String(p.side || p.type).includes('BUY') ? 'BUY' : 'SELL'} ${p.volume} lots at ${p.openPrice}, SL ${p.stopLoss || 'hedge protected'}, TP ${p.takeProfit || 'basket TP'}, profit ${Number(p.profit || 0).toFixed(2)} dollars`).join('; ')
+        : 'no open positions';
+
+      if (key && closes.length) {
+        try {
+          const prompt = `Speak directly to Eric as Beast in 4 clear sentences: 1) Time is ${s.timeStr} SAST (${s.session}). 2) ${sym} price is ${price}, MA50 is ${ma50}, MA100 is ${ma100} (${trendStr}). 3) Explain today's opportunity across ${el('chkMultiPair').checked ? checkedPairs.join(', ') : sym}. 4) Report Eric's open trades (${posTxt}).`;
+          const reply = await callGemini(el('inpGeminiModel').value.trim(), key, 'You are Beast, Eric\'s trading assistant.', [{ role: 'user', parts: [{ text: prompt }] }], false);
+          logBeast(`🎙️ ${reply}`); speakText(reply, true); return;
+        } catch (e) {}
+      }
+      const msg = `Eric, this is Beast. Time is ${s.timeStr} South Africa time. ${s.session}. Watching ${el('chkMultiPair').checked ? checkedPairs.join(', ') : sym}, and you have ${posTxt}.`;
+      logBeast(`🎙️ ${msg}`); speakText(msg, true);
+    }
+
+    function scheduleOvertimeTalk() {
+      if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
+      const ms = parseInt(el('selVoiceInterval').value || '0', 10);
+      if (beastState === 'RUNNING' && ms > 0) {
+        voiceTimer = setInterval(() => { if (beastState === 'RUNNING') speakDailyOpportunity(); }, ms);
+      }
+    }
+
+    // ---- KEEP ALIVE ----
+    function startKeepAlive() {
+      try { if ('wakeLock' in navigator && !wakeLockObj) wakeLockObj = navigator.wakeLock.request('screen').catch(()=>{}); } catch (e) {}
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) { audioCtx = new AC(); const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); g.gain.value = 0.0001; osc.connect(g); g.connect(audioCtx.destination); osc.start(); }
+        } else if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+      } catch (e) {}
+      if (!bgWorker) {
+        const blob = new Blob([`setInterval(() => postMessage('tick'), 10000);`], { type: 'application/javascript' });
+        bgWorker = new Worker(URL.createObjectURL(blob));
+        bgWorker.onmessage = () => { if (beastState === 'RUNNING' || beastState === 'PAUSED') runHftMaGridEngine(); };
+      }
+    }
+    function stopKeepAlive() {
+      if (bgWorker) { bgWorker.terminate(); bgWorker = null; }
+      if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+      if (wakeLockObj && wakeLockObj.release) { try { wakeLockObj.release(); } catch (e) {} wakeLockObj = null; }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (beastState === 'RUNNING' || beastState === 'PAUSED')) {
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+        if (Date.now() - lastCycleAt > 10000) runHftMaGridEngine();
+      }
+    });
+
+    // ---- START / PAUSE / STOP & DIRECTION ----
+    function setTradeDir(d) {
+      tradeDir = d; localStorage.setItem('beast_dir', d);
+      el('btnDirLong').className  = d === 'BUY_ONLY'  ? 'py-2 rounded-xl bg-amber-500 text-slate-950' : 'py-2 rounded-xl bg-white/10 text-slate-300';
+      el('btnDirBoth').className  = d === 'BOTH'      ? 'py-2 rounded-xl bg-amber-500 text-slate-950' : 'py-2 rounded-xl bg-white/10 text-slate-300';
+      el('btnDirShort').className = d === 'SELL_ONLY' ? 'py-2 rounded-xl bg-amber-500 text-slate-950' : 'py-2 rounded-xl bg-white/10 text-slate-300';
+      showToast(`Direction: ${d === 'BOTH' ? 'ONLY LONG AND SHORT' : d}`);
+    }
+
+    function updateStateUI() {
+      el('hdrStateBadge').textContent = beastState; el('hudRunTag').textContent = beastState;
+      const box = el('beastWallpaperBox');
+      if (beastState === 'RUNNING') {
+        el('hdrDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+        el('hdrStateBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+        el('lblWallpaperStatus').textContent = `Status: RUNNING • ${el('chkMultiPair').checked ? checkedPairs.length + ' Pairs' : el('inpScanSymbol').value}`; box.classList.add('beast-active');
+      } else if (beastState === 'PAUSED') {
+        el('hdrDot').className = 'w-2.5 h-2.5 rounded-full bg-blue-400';
+        el('hdrStateBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300';
+        el('lblWallpaperStatus').textContent = 'Status: PAUSED • Monitoring baskets only'; box.classList.remove('beast-active');
+      } else {
+        el('hdrDot').className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        el('hdrStateBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300';
+        el('lblWallpaperStatus').textContent = 'Status: STOPPED • Tap START to trade'; box.classList.remove('beast-active');
+      }
+      scheduleOvertimeTalk();
+    }
+    function startBeast() {
+      beastState = 'RUNNING'; updateStateUI(); startKeepAlive();
+      logBeast(`▶ Beast STARTED (${el('chkMultiPair').checked ? checkedPairs.join(', ') : el('inpScanSymbol').value}).`);
+      showToast('Beast Started');
+      speakText('Eric, Beast is now started and watching MA 50 and MA 100.');
+      runHftMaGridEngine();
+    }
+    function pauseBeast() { beastState = 'PAUSED'; updateStateUI(); logBeast('⏸ Beast PAUSED.'); showToast('Beast Paused'); speakText('Eric, Beast paused new entries.'); }
+    function stopBeast() { beastState = 'STOPPED'; stopKeepAlive(); updateStateUI(); logBeast('■ Beast STOPPED.'); showToast('Beast Stopped'); speakText('Eric, Beast is now stopped.'); }
+
+    // ---- TICKERALL + CLOUDFLARE RELAY ----
+    function makeIdemKey() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `beast-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`; }
+    async function taFetch(path, options = {}) {
+      const relay = el('inpRelayUrl').value.trim().replace(/\/+$/, ''), key = el('inpTaKey').value.trim();
+      if (!relay) throw new Error('Paste Cloudflare Relay URL on MetaTrader page.');
+      if (!key) throw new Error('Paste TickerAll API key (cf_api_...) on MetaTrader page.');
+      const headers = { 'Authorization': `Bearer ${key}`, ...(options.headers || {}) };
+      if (options.body) headers['Content-Type'] = 'application/json';
+      if (options.method && options.method !== 'GET') headers['Idempotency-Key'] = makeIdemKey();
+      const res = await fetch(`${relay}${path}`, { ...options, headers });
+      const text = await res.text();
+      let data = {}; try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+      if (!res.ok) throw new Error(data.message || data.error || data.code || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function connectTickerAll(silent = false) {
+      const relay = el('inpRelayUrl').value.trim(), key = el('inpTaKey').value.trim(), broker = el('selPlatform').value;
+      const server = el('inpMtServer').value.trim(), login = el('inpMtLogin').value.trim(), password = el('inpMtPassword').value;
+      if (!relay || !key || !server || !login || !password) { if (!silent) showToast('Fill Relay URL, API key, Server, Login & Password'); return false; }
+      saveAll();
+      if (!silent) el('btnConnectMt').textContent = 'Connecting...';
+      try {
+        const sess = await taFetch('/v1/sessions', { method: 'POST', body: JSON.stringify({ broker, server, account: /^\d+$/.test(login) ? Number(login) : login, password, terminalType: 'MOBILE' }) });
+        taAccountId = sess.accountId; localStorage.setItem('beast_ta_accid', taAccountId); mtConnected = true;
+        try {
+          const symData = await taFetch(`/v1/accounts/${encodeURIComponent(taAccountId)}/symbols`);
+          const symArr = Array.isArray(symData) ? symData : (symData.symbols || symData.data || []);
+          mtSymbolsCache = symArr.map(s => typeof s === 'string' ? s : s.symbol).filter(Boolean);
+          if (mtSymbolsCache.length) {
+            el('brokerSymList').innerHTML = mtSymbolsCache.slice(0, 180).map(s => `<option value="${s}"></option>`).join('');
+            el('inpScanSymbol').value = resolveBrokerSymbol(el('inpScanSymbol').value);
+          }
+        } catch (e) {}
+        await refreshMtAccount();
+        el('mtConnStatusPill').textContent = 'CONNECTED'; el('mtConnStatusPill').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+        el('hdrMtBadge').textContent = `MT5: ${login}`; el('hdrMtBadge').className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        el('mtLiveBox').classList.remove('hidden');
+        logBeast(`✅ Connected ${broker.toUpperCase()} Demo ${login} (${mtSymbolsCache.length} symbols)`);
+        if (!silent) speakText(`Eric, MetaTrader demo account ${login} is connected.`);
+        loadLiveChart();
+        return true;
+      } catch (e) {
+        mtConnected = false; logBeast(`❌ Connect err: ${e.message}`);
+        if (!silent) alert('TickerAll Connect Error: ' + e.message);
+        return false;
+      } finally { el('btnConnectMt').textContent = 'Connect MetaTrader'; }
+    }
+
+    async function refreshMtAccount() {
+      if (!taAccountId) return;
+      try {
+        const data = await taFetch(`/v1/accounts/${encodeURIComponent(taAccountId)}`);
+        if (data.status === 'offline' || data.status === 'disconnected') mtConnected = false;
+        const acc = data.account || data;
+        mtBalance = Number(acc.balance || 0); mtEquity = Number(acc.equity || mtBalance);
+        if (mtEquity > peakEquity) { peakEquity = mtEquity; localStorage.setItem('beast_peak_eq', String(peakEquity)); }
+        mtPositionsCache = Array.isArray(data.positions) ? data.positions : [];
+
+        const ddPct = peakEquity > 0 ? Math.max(0, ((peakEquity - mtEquity) / peakEquity) * 100) : 0;
+        const eqLimit = Number(el('inpEqStopPct').value || 50);
+
+        el('lblMtAccountInfo').textContent = `${el('inpMtLogin').value || taAccountId} • Bal: $${mtBalance.toFixed(2)}`;
+        el('lblMtEquity').textContent = `Eq: $${mtEquity.toFixed(2)}`;
+        el('lblMtPeakDd').textContent = `Peak: $${peakEquity.toFixed(2)} | Drawdown: ${ddPct.toFixed(1)}% (Limit ${eqLimit}%)`;
+
+        let buyLots = 0, sellLots = 0, floatUsd = 0;
+        mtPositionsCache.forEach(p => {
+          const isBuy = String(p.side || p.type || '').toUpperCase().includes('BUY');
+          if (isBuy) buyLots += Number(p.volume || 0); else sellLots += Number(p.volume || 0);
+          floatUsd += Number(p.profit || 0);
+        });
+        el('hudEqLine').textContent = `Equity: $${mtEquity.toFixed(2)} | Peak: $${peakEquity.toFixed(2)} | DD: ${ddPct.toFixed(1)}% (Limit ${eqLimit}%)`;
+        el('hudBasketLine').textContent = `BUY: ${buyLots.toFixed(2)} lots | SELL: ${sellLots.toFixed(2)} lots | Float: $${floatUsd.toFixed(2)} | Hedge: ${(buyLots > 0 && sellLots > 0) ? 1 : 0}`;
+
+        el('mtOpenPositionsList').innerHTML = mtPositionsCache.length ? mtPositionsCache.map(p => {
+          const pnl = Number(p.profit || 0), isBuy = String(p.side || p.type || '').toUpperCase().includes('BUY');
+          return `<div class="p-2.5 rounded-xl bg-[#080c16] border border-white/10 flex justify-between items-center">
+            <div><div class="mono font-bold text-white">${p.symbol} <span class="${isBuy ? 'text-emerald-400' : 'text-rose-400'}">${isBuy ? 'BUY' : 'SELL'} ${p.volume}</span></div><div class="text-[10px] text-slate-400 mono">Open:${p.openPrice || '—'} SL:${p.stopLoss || 'Hedge'} TP:${p.takeProfit || '—'}</div></div>
+            <div class="text-right space-y-1"><div class="mono font-bold ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}</div><button onclick="closeMtPosition('${p.ticket}')" class="px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">Close</button></div>
+          </div>`;
+        }).join('') : '<div class="text-slate-500">No open MT4/MT5 positions.</div>';
+
+        if (mtConnected && peakEquity > 0 && ddPct >= eqLimit && mtPositionsCache.length > 0) {
+          logBeast(`🛑 EQUITY STOP HIT (${ddPct.toFixed(1)}% >= ${eqLimit}%)! Closing all trades!`);
+          speakText(`Eric, Equity Stop reached ${ddPct.toFixed(0)} percent drawdown. Beast is closing all trades and stopping.`, true);
+          await closeAllMtPositions(true);
+          stopBeast();
+        }
+      } catch (e) { if (/NOT_HOT|409|404/i.test(e.message)) mtConnected = false; }
+    }
+
+    async function placeMtOrder(side, volume, symbol, slPrice = null, tpPrice = null, reason = 'HFT MA50/100') {
+      if (!mtConnected || !taAccountId) {
+        const ok = await connectTickerAll(true);
+        if (!ok) throw new Error('MetaTrader offline');
+      }
+      const body = { type: 'market', symbol, side, volume: Number(volume), comment: 'BEAST' };
+      if (slPrice && !isNaN(slPrice)) body.stopLoss = Number(slPrice);
+      if (tpPrice && !isNaN(tpPrice)) body.takeProfit = Number(tpPrice);
+      const order = await taFetch(`/v1/accounts/${encodeURIComponent(taAccountId)}/orders`, { method: 'POST', body: JSON.stringify(body) });
+      logBeast(`🔥 ${reason}: ${side} ${volume} ${symbol} @ TP ${tpPrice || 'Basket'}`);
+      await refreshMtAccount();
+      drawTradeLinesAndCapture();
+      return order;
+    }
+
+    async function closeMtPosition(ticket) {
+      if (!taAccountId) return;
+      try { await taFetch(`/v1/accounts/${encodeURIComponent(taAccountId)}/positions/${encodeURIComponent(ticket)}`, { method: 'DELETE' }); logBeast(`Closed #${ticket}.`); showToast('Position Closed'); await refreshMtAccount(); drawTradeLinesAndCapture(); }
+      catch (e) { alert('Close Error: ' + e.message); }
+    }
+
+    async function closeAllMtPositions(silentConfirm = false) {
+      if (!taAccountId || !mtPositionsCache.length) { if (!silentConfirm) showToast('No open positions'); return; }
+      if (!silentConfirm && !confirm(`Close all ${mtPositionsCache.length} open MT5 positions?`)) return;
+      for (const p of mtPositionsCache) { try { await taFetch(`/v1/accounts/${encodeURIComponent(taAccountId)}/positions/${encodeURIComponent(p.ticket)}`, { method: 'DELETE' }); } catch (e) {} }
+      logBeast('🛑 All positions closed.'); await refreshMtAccount(); drawTradeLinesAndCapture();
+    }
+
+    // ---- LIVE CHART + MA50 / MA100 + TRADE SCREENSHOT ----
+    function initLiveChart() {
+      if (lwChart || typeof LightweightCharts === 'undefined') return;
+      lwChart = LightweightCharts.createChart(el('liveChartBox'), {
+        width: el('liveChartBox').clientWidth || 340, height: 265,
+        layout: { background: { color: '#080c16' }, textColor: '#94a3b8' },
+        grid: { vertLines: { color: 'rgba(255,255,255,0.04)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
+        timeScale: { timeVisible: true, secondsVisible: false },
+        rightPriceScale: { borderColor: 'rgba(255,255,255,0.1)' }
+      });
+      candleSeries = lwChart.addCandlestickSeries({ upColor: '#10b981', downColor: '#f43f5e', borderUpColor: '#10b981', borderDownColor: '#f43f5e', wickUpColor: '#10b981', wickDownColor: '#f43f5e' });
+      ma50Series = lwChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false });
+      ma100Series = lwChart.addLineSeries({ color: '#f59e0b', lineWidth: 1.5, priceLineVisible: false });
+    }
+
+    function calcSMA(arr, len) { if (arr.length < len) return arr.reduce((a, b) => a + b, 0) / arr.length; return arr.slice(-len).reduce((a, b) => a + b, 0) / len; }
+    function buildSmaSeries(bars, period) {
+      return bars.map((b, i) => {
+        const slice = bars.slice(Math.max(0, i - period + 1), i + 1);
+        return { time: b.time, value: slice.reduce((s, x) => s + x.close, 0) / slice.length };
+      });
+    }
+
+    async function fetchOhlcBars(sym, tf, limit = 180) {
+      if (mtConnected && taAccountId) {
+        try {
+          const hrs = tf === 'M5' ? 24 : tf === 'M15' ? 48 : tf === 'M30' ? 96 : 168;
+          const cData = await taFetch(`/v1/accounts/${encodeURIComponent(taAccountId)}/candles?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(tf)}&hours=${hrs}`);
+          const raw = Array.isArray(cData) ? cData : (cData.candles || cData.bars || cData.data || []);
+          const map = new Map();
+          for (const b of raw) {
+            const tv = b.time ?? b.openTime ?? b.t ?? b.timestamp;
+            let t = typeof tv === 'number' ? (tv > 1e12 ? Math.floor(tv / 1000) : tv) : Math.floor(Date.parse(tv) / 1000);
+            if (!isNaN(t)) map.set(t, { time: t, open: Number(b.open ?? b.o), high: Number(b.high ?? b.h), low: Number(b.low ?? b.l), close: Number(b.close ?? b.c) });
+          }
+          const arr = Array.from(map.values()).sort((a, b) => a.time - b.time);
+          if (arr.length) return arr;
+        } catch (e) {}
+      }
+      const clean = sym.replace(/(m|c)$/i, '').toUpperCase();
+      if (DERIV_MAP[clean] || clean.includes('VOLATILITY 75')) {
+        const dSym = DERIV_MAP[clean] || 'R_75';
+        return await new Promise((resolve, reject) => {
+          const ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089');
+          const to = setTimeout(() => { try { ws.close(); } catch (e) {} reject(new Error('Deriv timeout')); }, 7000);
+          ws.onopen = () => ws.send(JSON.stringify({ ticks_history: dSym, adjust_start_time: 1, count: limit, end: 'latest', granularity: TF_SECONDS[tf] || 300, style: 'candles' }));
+          ws.onmessage = (evt) => { clearTimeout(to); try { const d = JSON.parse(evt.data); ws.close(); if (d.error) return reject(new Error(d.error.message)); resolve((d.candles || []).map(c => ({ time: Number(c.epoch), open: Number(c.open), high: Number(c.high), low: Number(c.low), close: Number(c.close) })).sort((a, b) => a.time - b.time)); } catch (e) { reject(e); } };
+          ws.onerror = () => { clearTimeout(to); reject(new Error('Deriv WS err')); };
+        });
+      }
+      const tfMap = { M5: '5m', M15: '15m', M30: '30m', H1: '1h' }, apiTf = tfMap[tf] || '5m';
+      for (const alias of (clean === 'USTEC' ? ['USTEC', 'NAS100', 'US100'] : clean === 'DE30' ? ['DE30', 'GER40'] : [clean])) {
+        try {
+          const r = await fetch(`https://biquote.io/api/${encodeURIComponent(alias)}/ohlc?interval=${apiTf}&limit=${limit}`);
+          if (r.ok) {
+            const d = await r.json(), map = new Map();
+            for (const b of (d.bars || [])) { const t = Math.floor(Date.parse(b.openTime) / 1000); if (!isNaN(t)) map.set(t, { time: t, open: Number(b.open), high: Number(b.high), low: Number(b.low), close: Number(b.close) }); }
+            const arr = Array.from(map.values()).sort((a, b) => a.time - b.time);
+            if (arr.length) return arr;
+          }
+        } catch (e) {}
+      }
+      if (clean === 'BTCUSD' || clean === 'ETHUSD') {
+        const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${clean === 'BTCUSD' ? 'BTCUSDT' : 'ETHUSDT'}&interval=${apiTf}&limit=${limit}`);
+        if (r.ok) return (await r.json()).map(x => ({ time: Math.floor(x[0] / 1000), open: Number(x[1]), high: Number(x[2]), low: Number(x[3]), close: Number(x[4]) }));
+      }
+      throw new Error(`Feed unavailable for ${sym}`);
+    }
+
+    async function loadLiveChart(customSym = null) {
+      const sym = customSym || el('inpScanSymbol').value.trim(), tf = el('selScanTf').value;
+      if (!customSym) saveAll();
+      el('lblLiveErr').classList.add('hidden');
+      el('lblChartTitle').textContent = `${sym} • ${tf} • MA 50/100`; el('lblChartPrice').textContent = 'Loading...';
+      try {
+        liveBarsCache = await fetchOhlcBars(sym, tf, 180);
+        if (!lwChart) initLiveChart();
+        const dec = getPairProfile(sym).decimals;
+        candleSeries.applyOptions({ priceFormat: { type: 'price', precision: dec, minMove: Math.pow(10, -dec) } });
+        candleSeries.setData(liveBarsCache);
+        ma50Series.setData(buildSmaSeries(liveBarsCache, 50));
+        ma100Series.setData(buildSmaSeries(liveBarsCache, 100));
+        lwChart.timeScale().fitContent();
+        el('lblChartPrice').textContent = liveBarsCache[liveBarsCache.length - 1].close.toFixed(dec);
+        drawTradeLinesAndCapture(sym);
+      } catch (e) {
+        liveBarsCache = []; el('lblChartPrice').textContent = 'Offline';
+        el('lblLiveErr').textContent = e.message; el('lblLiveErr').classList.remove('hidden');
+      }
+    }
+
+    function drawTradeLinesAndCapture(targetSym = null) {
+      if (!candleSeries) return;
+      priceLines.forEach(l => candleSeries.removePriceLine(l)); priceLines = [];
+      const sym = (targetSym || el('inpScanSymbol').value.trim()).toUpperCase();
+      mtPositionsCache.filter(p => String(p.symbol).toUpperCase() === sym).forEach(p => {
+        const isBuy = String(p.side || p.type || '').toUpperCase().includes('BUY');
+        if (p.openPrice) priceLines.push(candleSeries.createPriceLine({ price: Number(p.openPrice), color: isBuy ? '#10b981' : '#f43f5e', lineWidth: 2, lineStyle: 0, title: `${isBuy ? 'BUY' : 'SELL'} ${p.volume}` }));
+        if (p.stopLoss) priceLines.push(candleSeries.createPriceLine({ price: Number(p.stopLoss), color: '#f43f5e', lineWidth: 1, lineStyle: 2, title: 'SL' }));
+        if (p.takeProfit) priceLines.push(candleSeries.createPriceLine({ price: Number(p.takeProfit), color: '#34d399', lineWidth: 1, lineStyle: 2, title: 'TP' }));
+      });
+      setTimeout(captureTradeScreenshot, 150);
+    }
+
+    function captureTradeScreenshot() {
+      if (!lwChart) return;
+      try {
+        el('tradeScreenshotImg').src = lwChart.takeScreenshot().toDataURL('image/png');
+        el('tradeScreenshotImg').classList.remove('hidden'); el('lblNoShot').classList.add('hidden');
+        el('lblShotTime').textContent = `Updated ${getSastInfo().timeStr} SAST • ${mtPositionsCache.length} open trade(s)`;
+      } catch (e) {}
+    }
+    function downloadTradeScreenshot() {
+      const src = el('tradeScreenshotImg').src;
+      if (!src || el('tradeScreenshotImg').classList.contains('hidden')) return showToast('Snap a chart first');
+      const a = document.createElement('a'); a.href = src; a.download = `beast-trades-${Date.now()}.png`; a.click();
+    }
+
+    // ---- MULTI-PAIR HFT MA50/100 GRID + HEDGE ENGINE ----
+    async function processPairHft(rawSym, useCurrentParams) {
+      const sym = resolveBrokerSymbol(rawSym), tf = el('selScanTf').value;
+      const prof = getPairProfile(sym);
+      const initLot = Math.max(0.01, parseFloat(el('inpInitLot').value) || 0.01);
+      const mode = parseInt(el('selLotMode').value, 10), step = Math.max(0.01, parseFloat(el('inpStepLot').value) || 0.01);
+      const maxOrders = Math.max(1, parseInt(el('inpMaxOrders').value, 10) || 4);
+      const gridDist = useCurrentParams ? (parseFloat(el('inpGridDist').value) || prof.grid) : prof.grid;
+      const tpDist = useCurrentParams ? (parseFloat(el('inpTpDist').value) || prof.tp) : prof.tp;
+      const dec = useCurrentParams ? (parseInt(el('selDigits').value, 10) || prof.decimals) : prof.decimals;
+      const basketTpUsd = Math.max(0.5, parseFloat(el('inpBasketTpUsd').value) || 3.0);
+      const hedgeTrigger = Math.max(1, parseFloat(el('inpHedgeTrigger').value) || 50);
+
+      let bars = [];
+      try { bars = await fetchOhlcBars(sym, tf, 180); } catch (e) { el('hudLastCheck').textContent = `Last check: ${sym} feed unavailable`; return; }
+      if (sym.toUpperCase() === el('inpScanSymbol').value.trim().toUpperCase()) {
+        liveBarsCache = bars;
+        if (lwChart) {
+          candleSeries.applyOptions({ priceFormat: { type: 'price', precision: dec, minMove: Math.pow(10, -dec) } });
+          candleSeries.setData(bars); ma50Series.setData(buildSmaSeries(bars, 50)); ma100Series.setData(buildSmaSeries(bars, 100));
+          lwChart.timeScale().fitContent(); el('lblChartPrice').textContent = bars[bars.length - 1].close.toFixed(dec);
+          drawTradeLinesAndCapture(sym);
+        }
+      }
+      if (bars.length < 100) { el('hudLastCheck').textContent = `Last check: Waiting for >=100 candles on ${sym}`; return; }
+
+      const closes = bars.map(b => b.close), price = closes[closes.length - 1];
+      const ma50 = calcSMA(closes, 50), ma100 = calcSMA(closes, 100);
+      const symTrades = mtPositionsCache.filter(p => String(p.symbol).toUpperCase() === sym.toUpperCase());
+      const buyTrades = symTrades.filter(p => String(p.side || p.type).toUpperCase().includes('BUY'));
+      const sellTrades = symTrades.filter(p => String(p.side || p.type).toUpperCase().includes('SELL'));
+      const totalFloat = symTrades.reduce((s, p) => s + Number(p.profit || 0), 0);
+      const totalLots = symTrades.reduce((s, p) => s + Number(p.volume || 0), 0);
+
+      if (symTrades.length >= 2 && totalFloat >= basketTpUsd) {
+        el('hudLastCheck').textContent = `Last check: ${sym} Basket TP hit (+$${totalFloat.toFixed(2)})!`;
+        logBeast(`💰 ${sym} Basket TP hit (+$${totalFloat.toFixed(2)})! Closing ${symTrades.length} orders.`);
+        for (const p of symTrades) { try { await taFetch(`/v1/accounts/${encodeURIComponent(taAccountId)}/positions/${encodeURIComponent(p.ticket)}`, { method: 'DELETE' }); } catch (e) {} }
+        speakText(`Eric, Beast closed the ${sym} basket for ${totalFloat.toFixed(2)} dollars profit.`, true);
+        await refreshMtAccount(); drawTradeLinesAndCapture(sym); return;
+      }
+
+      if (beastState !== 'RUNNING') { el('hudLastCheck').textContent = `Last check: PAUSED (${sym} MA50 ${ma50.toFixed(dec)} vs MA100 ${ma100.toFixed(dec)})`; return; }
+
+      if (!mtConnected || !taAccountId) {
+        const ok = el('inpTaKey').value.trim() ? await connectTickerAll(true) : false;
+        if (!ok) { el('hudLastCheck').textContent = `Last check: Connect MetaTrader to trade ${sym}`; return; }
+      }
+
+      const isHedged = buyTrades.length > 0 && sellTrades.length > 0;
+      if (symTrades.length > 0 && totalFloat <= -hedgeTrigger && !isHedged) {
+        const hedgeSide = buyTrades.length > 0 ? 'SELL' : 'BUY';
+        const hedgeLot = Math.round((totalLots + 0.01) * 100) / 100;
+        el('hudLastCheck').textContent = `Last check: ${sym} Hedge triggered at -$${Math.abs(totalFloat).toFixed(2)}!`;
+        await placeMtOrder(hedgeSide, hedgeLot, sym, null, null, `Auto-Hedge @ -$${Math.abs(totalFloat).toFixed(2)}`);
+        speakText(`Eric, Beast opened a ${hedgeSide} hedge of ${hedgeLot} lots on ${sym} at minus ${Math.abs(totalFloat).toFixed(0)} dollars.`, true);
+        return;
+      }
+
+      const mainTrades = buyTrades.length >= sellTrades.length ? buyTrades : sellTrades;
+      if (mainTrades.length > 0 && mainTrades.length < maxOrders && !isHedged) {
+        const mainSide = buyTrades.length >= sellTrades.length ? 'BUY' : 'SELL';
+        const last = mainTrades[mainTrades.length - 1], openP = Number(last.openPrice || 0);
+        const adverse = mainSide === 'BUY' ? (openP - price) : (price - openP);
+        if (openP > 0 && adverse >= gridDist) {
+          const idx = mainTrades.length;
+          let nextLot = mode === 0 ? initLot + idx * step : mode === 1 ? initLot * Math.pow(step, idx) : initLot;
+          nextLot = Math.round(nextLot * 100) / 100;
+          const tp = Number((mainSide === 'BUY' ? price + tpDist : price - tpDist).toFixed(dec));
+          el('hudLastCheck').textContent = `Last check: ${sym} Grid #${idx + 1} (${mainSide} ${nextLot})`;
+          await placeMtOrder(mainSide, nextLot, sym, null, tp, `Grid #${idx + 1}`);
+          speakText(`Eric, Beast added Grid order ${idx + 1}, ${mainSide} ${nextLot} lots on ${sym}, take profit ${tp}.`, true);
+          return;
+        }
+        el('hudLastCheck').textContent = `Last check: ${sym} ${mainTrades.length}/${maxOrders} ${mainSide} (Float: $${totalFloat.toFixed(2)})`;
+        return;
+      }
+
+      if (symTrades.length === 0) {
+        const wantBuy = price > ma50 && ma50 > ma100, wantSell = price < ma50 && ma50 < ma100;
+        if (!wantBuy && !wantSell) {
+          const msg = price > ma50 && ma50 <= ma100 ? `${sym} blocked: BUY signal but MA50 < MA100` : price < ma50 && ma50 >= ma100 ? `${sym} blocked: SELL signal but MA50 > MA100` : `${sym} waiting for MA50/100 cross`;
+          el('hudLastCheck').textContent = `Last check: ${msg}`; return;
+        }
+        const side = wantBuy ? 'BUY' : 'SELL';
+        if ((tradeDir === 'BUY_ONLY' && side !== 'BUY') || (tradeDir === 'SELL_ONLY' && side !== 'SELL')) { el('hudLastCheck').textContent = `Last check: ${sym} ${side} blocked by ${tradeDir}`; return; }
+        const tp = Number((side === 'BUY' ? price + tpDist : price - tpDist).toFixed(dec));
+        el('hudLastCheck').textContent = `Last check: ${sym} MA50/100 ${side} -> Opening ${initLot}!`;
+        await placeMtOrder(side, initLot, sym, null, tp, 'MA50/100 Entry');
+        renderSignal({ symbol: sym, timeframe: tf, signal: side, win_probability: 75, summary: `MA50 (${ma50.toFixed(dec)}) vs MA100 (${ma100.toFixed(dec)}) aligned ${side}. Grid & Hedge armed.`, entry_price: price, stop_loss: null, take_profit: tp }, false);
+        speakText(`Eric, Beast opened ${side} ${initLot} lots on ${sym} at ${price.toFixed(dec)}, take profit ${tp}. MA 50 is ${side === 'BUY' ? 'above' : 'below'} MA 100.`, true);
+      }
+    }
+
+    async function runHftMaGridEngine() {
+      if (cycleRunning || (beastState !== 'RUNNING' && beastState !== 'PAUSED')) return;
+      cycleRunning = true; lastCycleAt = Date.now();
+      try {
+        if (mtConnected && taAccountId) await refreshMtAccount();
+        if (beastState === 'STOPPED') return;
+        const isMulti = el('chkMultiPair').checked;
+        const list = isMulti ? checkedPairs : [el('inpScanSymbol').value.trim()];
+        for (const pair of list) {
+          if (beastState === 'STOPPED') break;
+          await processPairHft(pair, !isMulti);
+        }
+      } catch (e) { logBeast(`Engine err: ${e.message}`); }
+      finally { cycleRunning = false; }
+    }
+
+    // ---- GEMINI AI CHART SCANNER & VOICE CHAT ----
+    async function callGemini(primary, key, sys, contents, jsonMode = true) {
+      const cleanPrimary = /^gemini-(1\.|2\.0|2\.5)/i.test(primary) ? '' : primary;
+      const cands = [...new Set([cleanPrimary, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash'].filter(Boolean))];
+      let lastErr = null;
+      for (const m of cands) {
+        const cfg = { temperature: 0.2, maxOutputTokens: 2048 }; if (jsonMode) cfg.responseMimeType = 'application/json';
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: cfg })
+        });
+        const d = await r.json();
+        if (!d.error) return d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        lastErr = d.error.message || 'Error';
+        if (/api key|api_key_invalid|permission_denied/i.test(lastErr)) throw new Error(lastErr);
+        if (d.error.code !== 404 && d.error.code !== 429 && d.error.code !== 503 && !/high demand|overloaded|quota|rate|429|503|404|not found|not supported|no longer available|deprecated|unavailable/i.test(lastErr)) throw new Error(lastErr);
+      }
+      throw new Error(lastErr || 'Gemini Busy');
+    }
+
+    async function testGeminiConnection() {
+      const k = el('inpGeminiKey').value.trim(), b = el('lblGeminiStatus');
+      if (!k) return showToast('Paste Gemini API Key first');
+      b.classList.remove('hidden'); b.textContent = 'Testing...';
+      try {
+        const t = await callGemini(el('inpGeminiModel').value.trim(), k, 'Reply OK', [{ role: 'user', parts: [{ text: 'OK' }] }], false);
+        b.className = 'text-[11px] p-2 rounded-lg bg-emerald-950/50 text-emerald-300'; b.textContent = `✅ Connected! (${t.trim().slice(0, 20)})`;
+      } catch (e) { b.className = 'text-[11px] p-2 rounded-lg bg-rose-950/50 text-rose-300'; b.textContent = `❌ ${e.message}`; }
+    }
+
+    async function scanLiveChartWithAI(manual = false) {
+      const key = el('inpGeminiKey').value.trim();
+      if (!key) { showToast('Add Gemini API Key below first'); return null; }
+      if (!liveBarsCache.length) await loadLiveChart();
+      if (!liveBarsCache.length) return null;
+      if (manual) el('btnScanLiveNow').textContent = 'Scanning...';
+      try {
+        const sym = el('inpScanSymbol').value.trim(), tf = el('selScanTf').value;
+        const strat = el('txtCustomStrategy').value.trim() || DEFAULT_SCAN_STRATEGY;
+        let shot = null; try { shot = lwChart.takeScreenshot().toDataURL('image/png').split(',')[1]; } catch (e) {}
+        const parts = [{ text: `Analyze LIVE ${sym} on ${tf}. Last 30 candles: ${liveBarsCache.slice(-30).map(b => `[O:${b.open},H:${b.high},L:${b.low},C:${b.close}]`).join(' ')}. Strict JSON.` }];
+        if (shot) parts.push({ inline_data: { mime_type: 'image/png', data: shot } });
+        const raw = await callGemini(el('inpGeminiModel').value.trim(), key, `${strat}\n\n${JSON_SCHEMA}`, [{ role: 'user', parts }], true);
+        const m = raw.match(/\{[\s\S]*\}/); if (!m) throw new Error('Invalid AI JSON');
+        renderSignal(JSON.parse(m[0]), true); speakCurrentSignalReport();
+      } catch (e) { el('lblLiveErr').textContent = e.message; el('lblLiveErr').classList.remove('hidden'); }
+      finally { if (manual) el('btnScanLiveNow').textContent = '⚡ Scan Chart (Gemini AI)'; }
+    }
+
+    function renderSignal(s, goToPage = false) {
+      lastSignal = s; localStorage.setItem('pv_ict_scan', JSON.stringify(s));
+      const sig = String(s.signal || 'WAIT').toUpperCase();
+      el('sigPairTf').textContent = `${s.symbol || el('inpScanSymbol').value} — ${s.timeframe || el('selScanTf').value}`;
+      el('sigBadge').textContent = sig;
+      el('sigBadge').className = 'px-3 py-1 rounded-full text-xs font-extrabold ' + (sig === 'BUY' ? 'bg-emerald-500/20 text-emerald-300' : sig === 'SELL' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300');
+      el('sigSummary').textContent = s.summary || '—';
+      el('sigEntry').value = s.entry_price ?? ''; el('sigSL').value = s.stop_loss ?? ''; el('sigTP').value = s.take_profit ?? '';
+      drawTradeLinesAndCapture();
+      if (goToPage) switchPage('trades');
+    }
+
+    async function executeManualSignalOrder() {
+      const sym = resolveBrokerSymbol(el('inpScanSymbol').value.trim()), lot = Math.max(0.01, parseFloat(el('inpInitLot').value) || 0.01);
+      const sig = el('sigBadge').textContent;
+      if (sig !== 'BUY' && sig !== 'SELL') return showToast('Need a BUY or SELL signal first');
+      try {
+        const sl = Number(el('sigSL').value) || null, tp = Number(el('sigTP').value) || null;
+        await placeMtOrder(sig, lot, sym, sl, tp, 'Manual Signal');
+        speakText(`Eric, opened ${sig} ${lot} lots on ${sym}.`, true);
+      } catch (e) { alert('Trade Error: ' + e.message); }
+    }
+
+    // ---- AI MENTOR CHAT & MIC ----
+    function openAiModal() { el('aiModal').classList.remove('hidden'); }
+    function appendChat(role, text) {
+      const box = el('chatMessages'), div = document.createElement('div');
+      div.className = role === 'user' ? 'ml-8 p-3 rounded-2xl bg-amber-500 text-slate-950 font-semibold' : 'mr-4 p-3 rounded-2xl bg-white/5 border border-white/10 text-slate-200 whitespace-pre-line';
+      div.innerHTML = role === 'user' ? text : `<strong class="text-amber-400 block mb-1">Beast</strong>${text}`;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
+    }
+    async function sendChatMessage(q) {
+      const text = (q || el('inpChat').value).trim(); if (!text) return;
+      const key = el('inpGeminiKey').value.trim(); if (!key) return showToast('Add Gemini Key on Scanner page');
+      el('inpChat').value = ''; appendChat('user', text); chatHistory.push({ role: 'user', parts: [{ text }] });
+      const s = getSastInfo();
+      const sys = `Your name is Beast, speaking directly to Eric. You run the Multi-Pair HFT MA50/100 Grid + Hedge + Equity Stop robot. Explain trades, SL, TP, MA50/100 trend, and daily opportunities clearly in 3-5 sentences. Time: ${s.timeStr} SAST (${s.session}). Open MT5 positions: ${JSON.stringify(mtPositionsCache)}. Last signal: ${JSON.stringify(lastSignal)}.`;
+      try {
+        const reply = await callGemini(el('inpGeminiModel').value.trim(), key, sys, chatHistory.slice(-8), false);
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] }); appendChat('model', reply); speakText(reply, true);
+      } catch (e) { appendChat('model', 'Error: ' + e.message); }
+    }
+    el('inpChat').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChatMessage(); });
+    (function setupMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      el('btnMic').addEventListener('click', () => {
+        if (!SR) return showToast('Use Chrome for voice mic');
+        if (isListening && recognition) { recognition.stop(); return; }
+        stopSpeaking(); recognition = new SR(); recognition.lang = 'en-US';
+        recognition.onstart = () => { isListening = true; el('micStatus').classList.remove('hidden'); el('btnMic').classList.add('bg-amber-500', 'text-slate-950'); };
+        recognition.onresult = (e) => { const t = e.results?.[0]?.[0]?.transcript; if (t) sendChatMessage(t); };
+        recognition.onerror = recognition.onend = () => { isListening = false; el('micStatus').classList.add('hidden'); el('btnMic').classList.remove('bg-amber-500', 'text-slate-950'); };
+        recognition.start();
+      });
+    })();
+
+    el('fileInput1').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = (ev) => { uploadedPhotoB64 = ev.target.result.split(',')[1]; el('photoPreview1').src = ev.target.result; el('photoPreview1').classList.remove('hidden'); el('photoPrompt1').classList.add('hidden'); el('btnScanPhoto').disabled = false; };
+      r.readAsDataURL(f);
+    });
+    async function scanUploadedPhoto() {
+      const key = el('inpGeminiKey').value.trim(); if (!key || !uploadedPhotoB64) return showToast('Add Gemini Key & photo first');
+      el('btnScanPhoto').textContent = 'Analyzing...';
+      try {
+        const strat = el('txtCustomStrategy').value.trim() || DEFAULT_SCAN_STRATEGY;
+        const raw = await callGemini(el('inpGeminiModel').value.trim(), key, `${strat}\n\n${JSON_SCHEMA}`, [{ role: 'user', parts: [{ text: 'Analyze this chart screenshot. Strict JSON.' }, { inline_data: { mime_type: 'image/png', data: uploadedPhotoB64 } }] }], true);
+        const m = raw.match(/\{[\s\S]*\}/); if (!m) throw new Error('Invalid AI JSON');
+        renderSignal(JSON.parse(m[0]), true); speakCurrentSignalReport();
+      } catch (e) { alert('Photo Scan Error: ' + e.message); }
+      finally { el('btnScanPhoto').textContent = 'Analyze Uploaded Screenshot'; }
+    }
+    function setScannerTabMode(m) {
+      el('liveScannerBox').classList.toggle('hidden', m !== 'live'); el('photoScannerBox').classList.toggle('hidden', m !== 'photo');
+      el('btnScanModeLive').className = m === 'live' ? 'py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950' : 'py-2 rounded-xl text-xs font-bold text-slate-300';
+      el('btnScanModePhoto').className = m === 'photo' ? 'py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950' : 'py-2 rounded-xl text-xs font-bold text-slate-300';
+    }
+
+    function saveCustomStrategy() { localStorage.setItem('beast_hft_strategy', el('txtCustomStrategy').value); showToast('Strategy Saved!'); }
+    function resetCustomStrategy() { el('txtCustomStrategy').value = DEFAULT_SCAN_STRATEGY; saveCustomStrategy(); }
+
+    el('inpWallpaperUpload').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = (ev) => { localStorage.setItem('beast_wallpaper', ev.target.result); el('customWallpaperImg').src = ev.target.result; el('customWallpaperImg').classList.remove('hidden'); el('defaultBeastSvg').classList.add('hidden'); el('btnResetWallpaper').classList.remove('hidden'); showToast('Wallpaper Updated!'); };
+      r.readAsDataURL(f);
+    });
+    function resetWallpaper() { localStorage.removeItem('beast_wallpaper'); el('customWallpaperImg').classList.add('hidden'); el('defaultBeastSvg').classList.remove('hidden'); el('btnResetWallpaper').classList.add('hidden'); }
+
+    function updateSimulator() {
+      const platform = el('selPlatform').value.toUpperCase(), digits = parseInt(el('selDigits').value, 10), balance = Math.max(1, parseFloat(el('inpBalance').value) || 5000);
+      const initLot = Math.max(0.01, parseFloat(el('inpInitLot').value) || 0.01), mode = parseInt(el('selLotMode').value, 10), step = Math.max(0.01, parseFloat(el('inpStepLot').value) || 0.01);
+      const maxOrders = Math.max(1, Math.min(20, parseInt(el('inpMaxOrders').value, 10) || 4)), gridDist = parseFloat(el('inpGridDist').value) || 3.0, tpDist = parseFloat(el('inpTpDist').value) || 3.0;
+      const hedgeTrigger = Math.max(1, parseFloat(el('inpHedgeTrigger').value) || 50), eqStop = Math.max(5, parseFloat(el('inpEqStopPct').value) || 50);
+
+      const orders = []; let totalLots = 0;
+      for (let i = 0; i < maxOrders; i++) {
+        let lot = mode === 0 ? initLot + i * step : mode === 1 ? initLot * Math.pow(step, i) : initLot;
+        lot = Math.round(lot * 100) / 100; totalLots = Math.round((totalLots + lot) * 100) / 100;
+        orders.push({ num: i + 1, lot, totalLots, move: i * gridDist });
+      }
+      el('simTableBody').innerHTML = orders.map(o => `<tr class="border-b border-white/5"><td class="py-1">#${o.num}</td><td class="py-1">${o.lot.toFixed(2)}</td><td class="py-1">${o.totalLots.toFixed(2)}</td><td class="py-1 text-rose-400">-${o.move.toFixed(digits === 5 ? 4 : 2)}</td></tr>`).join('');
+      el('simSummary').innerHTML = `Max Basket: <strong>${totalLots.toFixed(2)} lots</strong> | Auto Hedge: <strong class="text-amber-300">${(totalLots + 0.01).toFixed(2)} lots</strong> | Equity Stop: <strong class="text-rose-400">${eqStop}%</strong>`;
+
+      const mult = Math.pow(10, digits), modeName = mode === 0 ? 'LOT_ADDITIVE (0)' : mode === 1 ? 'LOT_MULTIPLICATIVE (1)' : 'LOT_FIXED (2)';
+      el('txtEaSettings').value = `// ${platform} Settings (${el('inpScanSymbol').value})\nInpInitialLot=${initLot.toFixed(2)}\nInpLotMode=${modeName}\n${mode === 1 ? `InpLotMultiplier=${step}` : `InpLotStepAdd=${step.toFixed(2)}`}\nInpMaxGridOrders=${maxOrders}\nInpGridStepPoints=${Math.round(gridDist * mult)}\nInpSingleTPPoints=${Math.round(tpDist * mult)}\nInpBasketTPPoints=${Math.round(tpDist * mult * 0.67)}\nInpHedgeTriggerUSD=${hedgeTrigger}\nInpEquityStopPercent=${eqStop}`;
+      saveAll();
+    }
+    function copyEaSettings() { navigator.clipboard.writeText(el('txtEaSettings').value).then(() => showToast('Copied!')).catch(()=>{}); }
+
+    const FIELD_IDS = ['inpRelayUrl','inpTaKey','selPlatform','inpMtServer','inpMtLogin','inpMtPassword','inpScanSymbol','selScanTf','inpGeminiKey','inpGeminiModel','selDigits','inpBalance','inpInitLot','selLotMode','inpStepLot','inpMaxOrders','inpGridDist','inpTpDist','inpBasketTpUsd','inpHedgeTrigger','inpEqStopPct','selVoiceInterval'];
+    function saveAll() {
+      const d = {}; FIELD_IDS.forEach(id => { if (el(id)) d[id] = el(id).value; });
+      d.chkMultiPair = el('chkMultiPair').checked;
+      localStorage.setItem('beast_v5_cfg', JSON.stringify(d));
+      scheduleOvertimeTalk();
+    }
+
+    function initApp() {
+      const old = JSON.parse(localStorage.getItem('beast_v4_cfg') || 'null') || JSON.parse(localStorage.getItem('beast_v3_cfg') || 'null') || JSON.parse(localStorage.getItem('beast_ta_cfg') || 'null');
+      const saved = JSON.parse(localStorage.getItem('beast_v5_cfg') || 'null') || old;
+      if (saved) {
+        FIELD_IDS.forEach(id => { if (saved[id] !== undefined && el(id)) el(id).value = saved[id]; });
+        if (saved.chkMultiPair !== undefined) el('chkMultiPair').checked = !!saved.chkMultiPair;
+      }
+
+      if (!el('inpGeminiKey').value.trim()) el('inpGeminiKey').value = localStorage.getItem('bp_apikey') || '';
+      if (!el('inpMtLogin').value.trim()) el('inpMtLogin').value = localStorage.getItem('bp_mt5_login') || '';
+      if (!el('inpMtServer').value.trim()) el('inpMtServer').value = localStorage.getItem('bp_mt5_server') || 'Exness-MT5Trial9';
+
+      let gm = el('inpGeminiModel').value || 'gemini-3.5-flash-lite';
+      if (/^gemini-(1\.|2\.0|2\.5)/i.test(gm)) { gm = 'gemini-3.5-flash-lite'; el('inpGeminiModel').value = gm; }
+
+      el('txtCustomStrategy').value = localStorage.getItem('beast_hft_strategy') || DEFAULT_SCAN_STRATEGY;
+      const wp = localStorage.getItem('beast_wallpaper') || localStorage.getItem('pv_hero_img');
+      if (wp) { el('customWallpaperImg').src = wp; el('customWallpaperImg').classList.remove('hidden'); el('defaultBeastSvg').classList.add('hidden'); el('btnResetWallpaper').classList.remove('hidden'); }
+
+      el('btnVoiceToggle').textContent = voiceEnabled ? '🔊' : '🔇';
+      el('lblHomeActivePairPill').textContent = `${el('inpScanSymbol').value} • MA50/100`;
+      renderWatchlistBar(); setTradeDir(tradeDir); updateSimulator(); updateStateUI(); getSastInfo();
+      if (lastSignal) renderSignal(lastSignal, false);
+      document.body.addEventListener('click', () => beastSpeakGreeting(false), { once: true });
+      if (el('inpRelayUrl').value.trim() && el('inpTaKey').value.trim() && el('inpMtLogin').value.trim()) connectTickerAll(true);
+    }
+    initApp();
+  </script>
+</body>
+</html>
