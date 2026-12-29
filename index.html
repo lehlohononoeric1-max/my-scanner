@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>BEAST — ChartHacker Pro Multi-Pair Robot &amp; Scanner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    body { background: #070b14; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; padding-bottom: 90px; }
+    .card { background: #101726; border: 1px solid rgba(255,255,255,0.08); }
+    .inp { background: #080c16; border: 1px solid rgba(255,255,255,0.14); color: #f8fafc; }
+    .inp:focus { outline: none; border-color: #f59e0b; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    @keyframes beastPulse { 0%,100% { box-shadow: 0 0 24px rgba(245,158,11,0.35); } 50% { box-shadow: 0 0 46px rgba(239,68,68,0.65); } }
+    .beast-active { animation: beastPulse 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div id="toast" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 border border-amber-500/50 text-xs font-bold text-amber-300 shadow-2xl"></div>
+  <header class="sticky top-0 z-30 bg-[#070b14]/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-md mx-auto px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2"><span id="hdrDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span><span class="font-black tracking-wider text-sm text-amber-400 uppercase">BEAST</span><span id="hdrStateBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">STOPPED</span></div>
+      <div class="flex items-center gap-1.5"><span id="hdrMtBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">MT5: OFFLINE</span><button onclick="openAiModal()" class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-bold">🎙️ AI</button><button onclick="toggleVoice()" id="btnVoiceToggle" class="px-2 py-1 rounded-full bg-white/10 text-xs font-bold">🔊</button></div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-3">
+    <section id="page-wallpaper" class="space-y-3.5">
+      <div onclick="beastSpeakGreeting(true)" class="card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer border-amber-500/30"><div><div id="lblBeastGreeting" class="text-xs font-bold text-amber-300">Good evening, Eric! I am Beast.</div><div class="text-[10px] text-slate-400 mt-0.5">Tap to hear Beast • Tap 🎙️ AI to ask anything</div></div><span class="text-base">🔊</span></div>
+      <div id="beastWallpaperBox" class="relative rounded-3xl overflow-hidden border border-amber-500/30 bg-[#050811] min-h-[420px] flex flex-col justify-between p-5 shadow-2xl">
+        <img id="customWallpaperImg" class="hidden absolute inset-0 w-full h-full object-cover object-center opacity-80 pointer-events-none" />
+        <svg id="defaultBeastSvg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 360 460" fill="none"><defs><radialGradient id="beastAura" cx="50%" cy="38%" r="55%"><stop offset="0%" stop-color="#f59e0b" stop-opacity="0.45"/><stop offset="55%" stop-color="#dc2626" stop-opacity="0.18"/><stop offset="100%" stop-color="#050811" stop-opacity="0"/></radialGradient><linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#020617"/></linearGradient></defs><rect width="360" height="460" fill="url(#beastAura)"/><path d="M90 130 C70 75, 95 40, 130 70 L150 115 Z" fill="url(#armor)" stroke="#f59e0b" stroke-width="1.5"/><path d="M270 130 C290 75, 265 40, 230 70 L210 115 Z" fill="url(#armor)" stroke="#f59e0b" stroke-width="1.5"/><path d="M115 140 L180 95 L245 140 L232 230 L180 268 L128 230 Z" fill="url(#armor)" stroke="#64748b" stroke-width="1.5"/><path d="M135 162 L168 174 L162 184 L133 172 Z" fill="#f59e0b"/><path d="M225 162 L192 174 L198 184 L227 172 Z" fill="#f59e0b"/><path d="M150 228 L162 248 L172 230 M188 230 L198 248 L210 228" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/></svg>
+        <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/95 pointer-events-none"></div>
+        <div class="relative z-10 flex items-center justify-between text-[11px]"><span id="lblHomeActivePairPill" class="px-3 py-1 rounded-full bg-black/70 border border-amber-500/40 text-amber-300 font-bold">USTECm • M15 • ChartHacker</span><div class="flex gap-1.5"><label class="px-2.5 py-1 rounded-full bg-black/70 border border-white/20 text-white font-semibold cursor-pointer">🖼️ Wallpaper<input id="inpWallpaperUpload" type="file" accept="image/*" class="hidden" /></label><button onclick="resetWallpaper()" id="btnResetWallpaper" class="hidden px-2 py-1 rounded-full bg-black/70 border border-white/20 text-slate-300">✕</button></div></div>
+        <div class="relative z-10 text-center space-y-3 pt-20">
+          <div><h1 class="text-3xl font-black tracking-widest uppercase text-amber-400 drop-shadow-lg">BEAST</h1><p class="text-xs text-slate-200">ChartHacker Pro • 2 Orders @ 23.6% + 2 Orders @ 38.2%</p><div id="lblWallpaperStatus" class="text-[11px] text-slate-300 mt-1 mono">Status: STOPPED • Tap START to trade</div></div>
+          <div class="grid grid-cols-3 gap-2"><button onclick="startBeast()" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-xs shadow-lg">▶ START</button><button onclick="pauseBeast()" class="py-3 rounded-2xl bg-blue-600 text-white font-extrabold text-xs shadow-lg">⏸ PAUSE</button><button onclick="stopBeast()" class="py-3 rounded-2xl bg-rose-600 text-white font-extrabold text-xs shadow-lg">■ STOP</button></div>
+          <button onclick="speakLiveBriefing()" class="w-full py-2.5 rounded-2xl bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg">🎙️ Tell Me Everything About Market &amp; Trades</button>
+        </div>
+      </div>
+      <div class="card rounded-2xl p-3.5 space-y-2.5 text-xs border-amber-500/30">
+        <div class="flex items-center justify-between"><span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Any Pair &amp; Any Timeframe Controls</span><label class="flex items-center gap-1.5 text-[10px] text-slate-300 cursor-pointer"><input id="chkMultiPair" type="checkbox" onchange="saveAll()" class="accent-amber-500" /><span>Trade All Checked</span></label></div>
+        <div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] text-slate-400 mb-1">Active Pair (Type or Pick)</label><input id="inpHomePair" type="text" list="brokerSymList" value="USTECm" onchange="selectPairPreset(this.value)" class="w-full inp rounded-xl px-2.5 py-2 mono font-bold text-xs" /></div><div><label class="block text-[10px] text-slate-400 mb-1">Bot Timeframe</label><select id="selBotTf" onchange="onBotTfChanged()" class="w-full inp rounded-xl px-2.5 py-2 font-bold text-xs text-amber-300"><option value="M1">M1 (1 Min)</option><option value="M5">M5 (5 Min)</option><option value="M15" selected>M15 (15 Min)</option><option value="M30">M30 (30 Min)</option><option value="H1">H1 (1 Hour)</option><option value="H4">H4 (4 Hour)</option><option value="D1">D1 (Daily)</option></select></div></div>
+        <div class="grid grid-cols-3 gap-2"><div class="col-span-2"><label class="block text-[10px] text-slate-400 mb-1">Fib Entry Style</label><select id="selBasketMode" onchange="onModeSelectorChanged()" class="w-full inp rounded-xl px-2.5 py-2 font-bold text-[11px] text-emerald-300"><option value="FIB_SCALE">2 @ 23.6% + 2 @ 38.2% (TP 50 &amp; 100)</option><option value="SINGLE">2 @ 23.6% Only (TP 50 &amp; 100)</option></select></div><div><label class="block text-[10px] text-slate-400 mb-1">Max Orders</label><input id="inpHomeBasketCount" type="number" min="1" max="4" value="4" oninput="syncBasketCount(this.value)" class="w-full inp rounded-xl px-2 py-2 mono font-bold text-center text-xs" /></div></div>
+        <div class="flex items-center justify-between"><span class="text-[10px] text-slate-400">Multi-Pair Watchlist:</span><button onclick="addCustomPairToList()" class="text-[10px] text-amber-400 font-bold">+ Add Any Pair</button></div>
+        <div id="pairWatchlistBar" class="flex flex-wrap gap-1.5"></div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] font-extrabold pt-1"><button id="btnDirLong" onclick="setTradeDir('BUY_ONLY')" class="py-2 rounded-xl bg-white/10 text-slate-300">ONLY LONG</button><button id="btnDirBoth" onclick="setTradeDir('BOTH')" class="py-2 rounded-xl bg-amber-500 text-slate-950">FOLLOW BIAS</button><button id="btnDirShort" onclick="setTradeDir('SELL_ONLY')" class="py-2 rounded-xl bg-white/10 text-slate-300">ONLY SHORT</button></div>
+        <div class="flex items-center justify-between gap-2"><span class="text-slate-300 text-[11px]">Beast talks over time:</span><div class="flex items-center gap-2"><span id="lblSastSession" class="text-[10px] text-amber-400 font-bold">--:-- SAST</span><select id="selVoiceInterval" onchange="saveAll()" class="inp rounded-lg px-2 py-1 text-xs font-bold"><option value="60000">1 min</option><option value="300000" selected>5 min</option><option value="900000">15 min</option><option value="0">Manual</option></select></div></div>
+      </div>
+    </section>
+
+    <section id="page-metatrader" class="hidden space-y-4">
+      <div><h2 class="text-xl font-extrabold text-amber-400">MetaTrader Connection</h2><p class="text-xs text-slate-400">Connect MT4/MT5 Demo or Real via TickerAll + Cloudflare Relay</p></div>
+      <div class="card rounded-2xl p-4 space-y-3 text-xs border-amber-500/40">
+        <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">MT4 / MT5 Account</h3><span id="mtConnStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300">OFFLINE</span></div>
+        <div><label class="block text-[11px] text-slate-400 mb-1">Cloudflare Relay URL</label><input id="inpRelayUrl" type="url" placeholder="https://beast.yourname.workers.dev" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2.5 mono" /></div>
+        <div><label class="block text-[11px] text-slate-400 mb-1">TickerAll API Key (cf_api_...)</label><input id="inpTaKey" type="password" placeholder="Paste cf_api_... key here" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2.5 mono" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-[11px] text-slate-400 mb-1">Platform</label><select id="selPlatform" onchange="updateRiskSummary()" class="w-full inp rounded-xl px-3 py-2 font-bold"><option value="mt5">MetaTrader 5</option><option value="mt4">MetaTrader 4</option></select></div>
+          <div><label class="block text-[11px] text-slate-400 mb-1">Broker Server</label><input id="inpMtServer" type="text" list="serverSuggestions" value="Exness-MT5Trial9" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono" /><datalist id="serverSuggestions"><option value="Exness-MT5Trial9"></option><option value="Exness-MT5Real9"></option><option value="Deriv-Demo"></option><option value="Deriv-Server"></option><option value="XMGlobal-MT5"></option><option value="HFMarketsSA-Demo"></option></datalist></div>
+          <div><label class="block text-[11px] text-slate-400 mb-1">MT4/MT5 Login ID</label><input id="inpMtLogin" type="text" inputmode="numeric" placeholder="e.g. 210495821" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono" /></div>
+          <div><label class="block text-[11px] text-slate-400 mb-1">MT4/MT5 Password</label><input id="inpMtPassword" type="password" placeholder="••••••••" oninput="saveAll()" class="w-full inp rounded-xl px-3 py-2 mono" /></div>
+        </div>
+        <button onclick="connectTickerAll()" id="btnConnectMt" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold uppercase tracking-wider">Connect MetaTrader</button>
+        <div class="grid grid-cols-3 gap-2 pt-1"><button onclick="manualSaveNow()" class="py-2 rounded-xl bg-emerald-600/80 text-white font-bold text-[11px]">💾 Save Details</button><button onclick="exportBackup()" class="py-2 rounded-xl bg-white/10 text-slate-200 font-bold text-[11px]">📤 Backup</button><button onclick="importBackup()" class="py-2 rounded-xl bg-white/10 text-slate-200 font-bold text-[11px]">📥 Restore</button></div>
+        <div id="lblSaveStatus" class="text-[10px] text-emerald-300 text-center mono"></div>
+        <div id="mtLiveBox" class="hidden p-3 rounded-xl bg-[#080c16] border border-emerald-500/40 space-y-1.5"><div class="flex justify-between items-center"><span id="lblMtAccountInfo" class="mono font-bold text-emerald-300">Connected</span><span id="lblMtEquity" class="mono font-extrabold text-white text-sm">$0.00</span></div><div class="flex justify-between items-center gap-2"><span id="lblMtPeakDd" class="text-[10px] mono text-slate-300">Peak: $0.00 | Drawdown: 0.0% (Limit 30%)</span><button onclick="resetPeakEquity()" class="px-2 py-0.5 rounded bg-white/10 text-amber-300 text-[10px] font-bold shrink-0">↻ Reset Peak</button></div></div>
+      </div>
+      <div class="card rounded-2xl p-4 space-y-2.5 text-xs"><div class="flex justify-between items-center"><h3 class="text-sm font-bold text-white">Live Open MT4 / MT5 Positions</h3><button onclick="refreshMtAccount()" class="text-amber-400 font-bold">↻ Refresh</button></div><div id="mtOpenPositionsList" class="space-y-2 text-slate-400">Connect MetaTrader above to manage open trades.</div><button onclick="closeAllMtPositions()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">Emergency Close All Positions</button></div>
+      <div class="card rounded-2xl p-4 space-y-3 text-xs border-amber-500/30">
+        <h3 class="text-sm font-bold text-amber-400">⚙️ ChartHacker Pro Inputs &amp; Risk</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-[10px] text-slate-400 mb-1">Lot Per Order</label><input id="inpInitLot" type="number" step="0.01" value="0.01" oninput="updateRiskSummary()" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Max Orders (2 or 4)</label><input id="inpMaxOrders" type="number" min="1" max="4" value="4" oninput="syncBasketCount(this.value)" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">COG Bars / Degree</label><div class="grid grid-cols-2 gap-1"><input id="inpCogLen" type="number" value="140" oninput="updateRiskSummary()" class="inp rounded-xl px-2 py-2 mono text-center" /><input id="inpCogDeg" type="number" value="3" min="2" max="4" oninput="updateRiskSummary()" class="inp rounded-xl px-2 py-2 mono text-center" /></div></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Auto-Fib Lookback</label><input id="inpFibLen" type="number" value="200" oninput="updateRiskSummary()" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Cross Fast / Slow EMA</label><div class="grid grid-cols-2 gap-1"><input id="inpEmaFast" type="number" value="5" oninput="updateRiskSummary()" class="inp rounded-xl px-2 py-2 mono text-center" /><input id="inpEmaSlow" type="number" value="13" oninput="updateRiskSummary()" class="inp rounded-xl px-2 py-2 mono text-center" /></div></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Peak EMA / Stretch</label><div class="grid grid-cols-2 gap-1"><input id="inpMeanEma" type="number" value="34" oninput="updateRiskSummary()" class="inp rounded-xl px-2 py-2 mono text-center" /><input id="inpStretch" type="number" step="0.05" value="1.35" oninput="updateRiskSummary()" class="inp rounded-xl px-2 py-2 mono text-center" /></div></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Equity Stop Limit (%)</label><input id="inpEqStopPct" type="number" step="1" min="5" max="90" value="30" oninput="updateRiskSummary()" class="w-full inp rounded-xl px-2.5 py-2 mono text-rose-300" /></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Min Bars Between Signals</label><input id="inpMinSignalBars" type="number" value="8" oninput="updateRiskSummary()" class="w-full inp rounded-xl px-2.5 py-2 mono" /></div>
+        </div>
+        <label class="flex items-center justify-between bg-[#080c16] border border-white/10 rounded-xl p-2.5 cursor-pointer"><span>Require Band / Zone Touch (Cuts Chop)</span><input id="chkBandTouch" type="checkbox" checked onchange="saveAll()" class="accent-amber-500 scale-110" /></label>
+        <label class="flex items-center justify-between bg-[#080c16] border border-white/10 rounded-xl p-2.5 cursor-pointer"><span>Allow Center-Line Trend Pullbacks</span><input id="chkCenterPull" type="checkbox" checked onchange="saveAll()" class="accent-amber-500 scale-110" /></label>
+        <label class="flex items-center justify-between bg-[#080c16] border border-white/10 rounded-xl p-2.5 cursor-pointer"><span>Auto-Breakeven SL at +1R / 50% TP1</span><input id="chkAutoBe" type="checkbox" checked onchange="saveAll()" class="accent-amber-500 scale-110" /></label>
+        <div id="simSummary" class="p-2.5 rounded-xl bg-[#080c16] border border-white/10 text-[11px]"></div>
+      </div>
+    </section>
+
+    <section id="page-scanner" class="hidden space-y-4">
+      <div class="flex items-center justify-between"><div><h2 class="text-xl font-extrabold text-amber-400">ChartHacker Pro Chart</h2><p class="text-xs text-slate-400">COG Wave + Supply/Demand + Auto-Fib + Bullseyes</p></div><div class="flex gap-1"><button onclick="startBeast()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-[11px]">▶ START</button><button onclick="stopBeast()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-[11px]">■ STOP</button></div></div>
+      <div class="card rounded-2xl p-3 space-y-1 mono text-[11px] bg-[#060912] border-amber-500/30">
+        <div class="flex justify-between text-amber-400 font-bold"><span id="hudTitleTag">CHARTHACKER PRO BOT</span><span id="hudRunTag">STOPPED</span></div>
+        <div id="hudEqLine" class="text-slate-200">Equity: $0.00 | Peak: $0.00 | DD: 0.0% (Limit 30%)</div>
+        <div id="hudChLine1" class="text-emerald-300">Condition: — | Range: — | RSI(14): —</div>
+        <div id="hudChLine2" class="text-amber-300">Trend Bias: — | PeakBuySell: Bull 0.0 | Bear 0.0</div>
+        <div id="hudFibLine" class="text-sky-300">Fib: 23.6% — | 38.2% — | 50% — | 100% —</div>
+        <div id="hudLastCheck" class="text-slate-200">Status: WAIT FOR SETUP</div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl card"><button id="btnScanModeLive" onclick="setScannerTabMode('live')" class="py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">📊 Live Chart</button><button id="btnScanModePhoto" onclick="setScannerTabMode('photo')" class="py-2 rounded-xl text-xs font-bold text-slate-300">📷 Upload Screenshot</button></div>
+      <div id="liveScannerBox" class="card rounded-2xl p-3.5 space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-[10px] text-slate-400 mb-1">Any Pair</label><input id="inpScanSymbol" type="text" list="brokerSymList" value="USTECm" onchange="onCustomSymbolChanged()" class="w-full inp rounded-xl px-2.5 py-2 mono font-bold" /><datalist id="brokerSymList"><option value="USTECm"></option><option value="XAUUSDm"></option><option value="BTCUSDm"></option><option value="ETHUSDm"></option><option value="EURUSDm"></option><option value="GBPUSDm"></option><option value="USDJPYm"></option><option value="GBPJPYm"></option><option value="EURJPYm"></option><option value="XAGUSDm"></option><option value="US30m"></option><option value="DE30m"></option><option value="Volatility 75 Index"></option><option value="Volatility 100 Index"></option></datalist></div>
+          <div><label class="block text-[10px] text-slate-400 mb-1">Any Timeframe</label><select id="selScanTf" onchange="loadLiveChart()" class="w-full inp rounded-xl px-2.5 py-2 font-bold text-amber-300"><option value="M1">M1</option><option value="M5">M5</option><option value="M15" selected>M15</option><option value="M30">M30</option><option value="H1">H1</option><option value="H4">H4</option><option value="D1">D1</option></select></div>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[10px]"><button onclick="selectPairPreset('USTECm')" class="px-2 py-1 rounded-lg bg-white/10 text-amber-300 font-bold">NAS100</button><button onclick="selectPairPreset('XAUUSDm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">XAUUSD</button><button onclick="selectPairPreset('BTCUSDm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">BTCUSD</button><button onclick="selectPairPreset('ETHUSDm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">ETHUSD</button><button onclick="selectPairPreset('GBPUSDm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">GBPUSD</button><button onclick="selectPairPreset('EURUSDm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">EURUSD</button><button onclick="selectPairPreset('GBPJPYm')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">GBPJPY</button><button onclick="selectPairPreset('US30m')" class="px-2 py-1 rounded-lg bg-white/10 text-white font-bold">US30</button></div>
+        <div class="relative rounded-xl overflow-hidden border border-white/10 bg-black">
+          <div class="flex items-center justify-between px-3 py-1.5 bg-white/5 border-b border-white/5 text-[10px] mono"><span id="lblChartTitle" class="font-bold text-white">USTECm • M15 • ChartHacker Pro</span><span id="lblChartPrice" class="text-lime-400 font-bold">Loading...</span></div>
+          <div class="relative w-full h-[310px]">
+            <div id="liveChartBox" class="w-full h-full"></div>
+            <canvas id="chBoxCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+            <div id="chChartDash" class="absolute bottom-2 left-2 z-20 pointer-events-none bg-black/75 border border-white/20 rounded-lg px-2 py-1.5 text-[9px] mono leading-tight space-y-0.5 max-w-[178px]">
+              <div id="cdTitle" class="text-white font-bold border-b border-white/15 pb-0.5">BEAST ChartHacker Pro</div>
+              <div id="cdRange" class="text-slate-300">Market Range = —</div>
+              <div id="cdCond" class="text-emerald-400 font-bold">Condition : —</div>
+              <div id="cdPeak" class="text-slate-200">PeakBuySell : 0.0 | 0.0</div>
+              <div id="cdBias" class="text-amber-400 font-bold">Trend Bias : —</div>
+              <div id="cdRsi" class="text-slate-200">RSI(14) : —</div>
+              <div id="cdStat" class="text-yellow-300 font-bold">Status : WAIT FOR SETUP</div>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2"><button onclick="loadLiveChart()" class="py-2.5 rounded-xl bg-white/10 text-white font-bold">↻ Refresh</button><button onclick="scanLiveChartWithAI(true)" id="btnScanLiveNow" class="col-span-2 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold uppercase">⚡ Scan With ChartHacker</button></div>
+        <p id="lblLiveErr" class="hidden text-rose-300 bg-rose-950/40 border border-rose-500/40 rounded-xl p-2 text-[11px]"></p>
+      </div>
+      <div class="card rounded-2xl p-4 space-y-3 text-xs border-amber-500/30">
+        <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">AI Settings (ChartHacker Pro Strategy)</h3><button onclick="resetCustomStrategy()" class="text-[11px] text-amber-400 font-bold">Reset Default</button></div>
+        <div><label class="block text-xs font-bold text-slate-200 mb-1">Robot AI Context</label><textarea id="txtRobotContext" rows="4" maxlength="1000" oninput="saveCustomStrategy(true)" class="w-full inp rounded-xl p-2.5 text-xs text-slate-200"></textarea><div class="flex justify-between text-[10px] text-slate-400 mt-1"><span>How Beast talks &amp; answers you.</span><span id="lblContextCount">0/1000</span></div></div>
+        <div class="pt-2 border-t border-white/10"><label class="block text-xs font-bold text-slate-200 mb-1">Scanner Strategy</label><textarea id="txtCustomStrategy" rows="5" maxlength="2000" oninput="saveCustomStrategy(true)" class="w-full inp rounded-xl p-2.5 text-xs text-slate-200"></textarea><div class="flex justify-between text-[10px] text-slate-400 mt-1"><span>Scanner follows ChartHacker Pro + Fib 23.6/38.2.</span><span id="lblStratCount">0/2000</span></div></div>
+        <button onclick="saveCustomStrategy(false)" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">💾 Save Scanner AI Settings</button>
+      </div>
+      <div id="photoScannerBox" class="hidden card rounded-2xl p-4 space-y-3 text-xs"><div onclick="el('fileInput1').click()" class="border-2 border-dashed border-white/20 rounded-xl p-4 text-center cursor-pointer bg-[#080c16]"><input id="fileInput1" type="file" accept="image/*" class="hidden" /><div id="photoPrompt1" class="text-amber-400 font-bold">1. Tap to Upload Chart Screenshot</div><img id="photoPreview1" class="hidden w-full max-h-48 object-contain rounded-lg mt-2" /></div><button onclick="scanUploadedPhoto()" id="btnScanPhoto" disabled class="w-full py-2.5 rounded-xl bg-amber-500 disabled:opacity-40 text-slate-950 font-extrabold uppercase">Analyze With ChartHacker Strategy</button></div>
+      <div class="card rounded-2xl p-3.5 space-y-2.5 text-xs border-amber-500/30"><div class="flex items-center justify-between"><div><h3 class="text-sm font-bold text-amber-400">📸 Chart Snapshot</h3><div id="lblShotTime" class="text-[10px] text-slate-400">Full ChartHacker Pro Snapshot</div></div><div class="flex gap-1.5"><button onclick="captureTradeScreenshot()" class="px-2.5 py-1 rounded-lg bg-white/10 text-white font-bold text-[11px]">📸 Snap</button><button onclick="downloadTradeScreenshot()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold text-[11px]">Save</button></div></div><div class="rounded-xl overflow-hidden border border-white/10 bg-black min-h-[140px] flex items-center justify-center"><img id="tradeScreenshotImg" class="hidden w-full object-contain" /><span id="lblNoShot" class="text-[11px] text-slate-500 p-4 text-center">Tap "↻ Refresh" to snap chart.</span></div></div>
+      <div class="card rounded-2xl p-4 space-y-2.5 text-xs border-amber-500/30"><div class="flex items-center justify-between"><h3 class="text-sm font-bold text-amber-400">🔑 Gemini AI Key (For 🎙️ AI Chat &amp; Photo)</h3><button onclick="testGeminiConnection()" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px]">Test Key</button></div><div class="grid grid-cols-3 gap-2"><input id="inpGeminiKey" type="password" placeholder="Paste Gemini Key (AIza...)" oninput="saveAll()" class="col-span-2 inp rounded-xl px-3 py-2 mono" /><input id="inpGeminiModel" type="text" value="gemini-3.5-flash-lite" oninput="saveAll()" class="inp rounded-xl px-2 py-2 mono text-[11px]" /></div><div id="lblGeminiStatus" class="hidden text-[11px] p-2 rounded-lg bg-[#080c16] border border-white/10"></div></div>
+    </section>
+
+    <section id="page-trades" class="hidden space-y-4">
+      <div class="card rounded-2xl p-4 space-y-3 text-xs border-amber-500/30">
+        <div class="flex items-center justify-between"><div><div id="sigPairTf" class="text-base font-extrabold mono text-white">WAITING FOR SCAN</div><div id="sigStrategyTag" class="text-[10px] text-amber-300">ChartHacker Pro + Fib 23.6/38.2</div></div><div class="flex items-center gap-1.5"><span id="sigBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-800 text-slate-300">NO TRADE</span><button onclick="speakCurrentSignalReport()" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 font-bold text-[11px]">🔊</button></div></div>
+        <p id="sigSummary" class="text-xs text-slate-200 leading-relaxed">Press ▶ START on Home or scan on Scanner.</p>
+        <div id="sigWarnBox" class="hidden p-2 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-300 text-[11px]"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-2 rounded-xl bg-[#080c16] border border-white/10"><div class="text-[10px] text-slate-400">Entry 1 (23.6%)</div><input id="sigEntry" type="number" step="any" class="w-full bg-transparent mono font-bold text-white focus:outline-none" /></div>
+          <div class="p-2 rounded-xl bg-rose-950/30 border border-rose-500/40"><div class="text-[10px] text-rose-400">Stop Loss (0%)</div><input id="sigSL" type="number" step="any" class="w-full bg-transparent mono font-bold text-rose-300 focus:outline-none" /></div>
+          <div class="p-2 rounded-xl bg-emerald-950/30 border border-emerald-500/40"><div class="text-[10px] text-emerald-400">TP1 (50% Fib)</div><input id="sigTP" type="number" step="any" class="w-full bg-transparent mono font-bold text-emerald-300 focus:outline-none" /></div>
+          <div class="p-2 rounded-xl bg-[#080c16] border border-white/10"><div class="text-[10px] text-slate-400">Entry 2 (38.2%) / TP2 (100%)</div><div id="sigTp23" class="mono font-bold text-emerald-300 mt-0.5">—</div></div>
+        </div>
+        <button id="btnExecSignalNow" onclick="executeManualSignalOrder()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">⚡ Open 2 Fib Orders (TP 50% &amp; 100%) Now</button>
+      </div>
+      <div class="card rounded-2xl p-4 space-y-2 text-xs"><div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">Beast Activity Log</h3><button onclick="el('beastLog').innerHTML=''" class="text-[11px] text-slate-400">Clear</button></div><div id="beastLog" class="bg-[#080c16] border border-white/10 rounded-xl p-2.5 mono text-[11px] text-slate-300 h-52 overflow-y-auto space-y-1"><div>Beast ChartHacker Pro + Fib ready for Eric.</div></div></div>
+    </section>
+  </main>
+
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card border-amber-500/40 rounded-2xl max-w-md w-full p-4 flex flex-col h-[78vh]">
+      <div class="flex justify-between items-center pb-2 border-b border-white/10"><div><h3 class="text-sm font-bold text-amber-400">Beast — Ask Me Anything</h3><p class="text-[10px] text-slate-400">Talks &amp; answers about ChartHacker, Fib levels, trades &amp; news</p></div><div class="flex gap-2"><button onclick="stopSpeaking()" class="text-[10px] px-2 py-1 rounded bg-white/10 text-slate-300">Mute</button><button onclick="el('aiModal').classList.add('hidden')" class="text-slate-400 text-sm">✕</button></div></div>
+      <div id="chatMessages" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs"><div class="p-3 rounded-xl bg-white/5 border border-white/10 text-slate-200"><strong class="text-amber-400 block mb-1">Beast</strong>Hey Eric! Ask me anything about ChartHacker, COG waves, Trend Bias, RSI, 23.6% &amp; 38.2% entries, 50% &amp; 100% TPs, or open trades!</div></div>
+      <div class="flex gap-2 pt-2 items-center"><button id="btnMic" type="button" class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">🎤</button><input id="inpChat" type="text" placeholder="Ask Beast anything..." class="flex-1 inp rounded-xl px-3 py-2 text-xs" /><button onclick="sendChatMessage()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Send</button></div>
+      <div id="micStatus" class="hidden text-[10px] text-amber-400 pt-1 text-center font-semibold">Listening...</div>
+    </div>
+  </div>
+
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-40 bg-[#0d1322]/95 backdrop-blur-md border border-white/10 rounded-2xl p-1.5 shadow-2xl">
+    <div class="grid grid-cols-4 gap-1">
+      <button id="nav-wallpaper" onclick="switchPage('wallpaper')" class="py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-[11px] flex flex-col items-center"><span>🖼️</span><span>Home</span></button>
+      <button id="nav-metatrader" onclick="switchPage('metatrader')" class="py-2 rounded-xl text-slate-300 font-bold text-[11px] flex flex-col items-center"><span>📈</span><span>MetaTrader</span></button>
+      <button id="nav-scanner" onclick="switchPage('scanner')" class="py-2 rounded-xl text-slate-300 font-bold text-[11px] flex flex-col items-center"><span>🔍</span><span>Scanner</span></button>
+      <button id="nav-trades" onclick="switchPage('trades')" class="py-2 rounded-xl text-slate-300 font-bold text-[11px] flex flex-col items-center"><span>📊</span><span>Trades</span></button>
+    </div>
+  </nav>
+
+  <script src="./bot.js?v=12"></script>
+</body>
+</html>
